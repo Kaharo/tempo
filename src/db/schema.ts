@@ -303,6 +303,8 @@ export const publicationDrafts = pgTable("publication_drafts", {
   originArticleId: uuid("origin_article_id").references(() => articles.id),
   sourceItemIds: jsonb("source_item_ids").$type<string[]>().notNull().default([]),
   scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+  /** How the text was produced (model or template), the author's note and the image card spec. */
+  generation: jsonb("generation").$type<import("@/lib/aimos/adapt").Generation>(),
   createdAt: created(),
   updatedAt: updated(),
 });

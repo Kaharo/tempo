@@ -3,9 +3,12 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { AGENT_KICKER, VERIFY_LABEL, readMinutes } from "@/lib/home";
 import { Refs, Sources, fmtDate } from "@/components/ui";
-import { createDraft } from "../../publications/actions";
+import { createChannelDraft } from "../../publications/actions";
+import ChannelDraftForm from "@/components/ChannelDraftForm";
 
 export const dynamic = "force-dynamic";
+// Channel drafts call a model from a server action on this page.
+export const maxDuration = 120;
 export default async function Article({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -30,10 +33,7 @@ export default async function Article({ params }: { params: Promise<{ id: string
         Как подготовлено: редактор {a.agentId.toUpperCase()}, конфигурация v{run?.configVersion}, провайдер {run?.providerId}, модель {run?.model}
         {run?.providerId === "manual" && " (ручной режим, без вызова API)"}{run?.costUsd != null && ` · стоимость $${run.costUsd.toFixed(3)}`}.
       </p>
-      <form action={createDraft} style={{ marginTop: 28 }}>
-        <input type="hidden" name="articleId" value={a.id} />
-        <button className="btn" type="submit">Создать черновик в AIMos</button>
-      </form>
+      <ChannelDraftForm articleId={a.id} action={createChannelDraft} />
     </article>
   );
 }
