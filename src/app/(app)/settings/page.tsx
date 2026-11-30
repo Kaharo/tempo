@@ -6,7 +6,7 @@ import { getProvider } from "@/lib/ai/registry";
 import { Integrations, PageHead, fmtDate } from "@/components/ui";
 import { savePreferences, saveSchedule } from "./actions";
 export const dynamic = "force-dynamic";
-const STAGE: Record<string, string> = { collect: "Сбор источников", process: "Дедупликация и проверка", agents: "Редакторы", assemble: "Сборка выпуска", publish: "Публикация" };
+const STAGE: Record<string, string> = { collect: "Сбор источников", process: "Дедупликация и проверка", agents: "Редакторы", assemble: "Сборка выпуска", publish: "Публикация", posts: "Посты редакторов" };
 const W: Record<string, string> = { personal_interest: "Личные интересы", editorial_importance: "Редакционная важность", novelty: "Новизна", reliability: "Надёжность", project_relevance: "Связь с проектами", long_term_significance: "Долгосрочная значимость" };
 const SRC: Record<string, string> = { ok: "работает", error: "ошибка", blocked: "закрыт robots.txt", skipped: "пропущен" };
 export default async function Settings() {
@@ -20,7 +20,7 @@ export default async function Settings() {
   const F = ({ name, label, value }: { name: string; label: string; value: string[] }) => <label className="field">{label}<input name={name} defaultValue={value.join(", ")} /></label>;
   return (
     <div className="page wide">
-      <PageHead kicker="Профиль и настройки" title="Что и как собирает TEMPO" />
+      <PageHead kicker="Профиль и настройки" title="Что и как собирает minders News" />
       <h2>Интересы</h2>
       <form action={savePreferences} style={{ marginTop: 18, maxWidth: 640 }}>
         <F name="preferredTopics" label="Темы в приоритете (через запятую)" value={prefs?.preferredTopics ?? []} />

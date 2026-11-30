@@ -5,14 +5,14 @@ const ERR: Record<string, string> = {
   google_off: "Вход через Google ещё не настроен.",
   google_state: "Не удалось подтвердить вход через Google. Попробуйте ещё раз.",
   google_token: "Google не подтвердил вход. Попробуйте ещё раз.",
-  google_account: "Этот аккаунт Google не является владельцем TEMPO.",
+  google_account: "Этот аккаунт Google не является владельцем minders News.",
 };
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const sp = await searchParams;
   const next = sp.next ?? "/";
   return (
     <main style={{ maxWidth: 360, margin: "0 auto", padding: "14vh 20px" }}>
-      <div className="wordmark" style={{ textAlign: "center", paddingBottom: 28, borderBottom: "1px solid var(--rule)", marginBottom: 32 }}>TEMPO</div>
+      <div style={{ textAlign: "center", paddingBottom: 28, borderBottom: "1px solid var(--rule-2)", marginBottom: 32 }}><span className="wordmark"><i aria-hidden />minders <b>news</b></span></div>
       {sp.error && <p role="alert" style={{ marginBottom: 16, fontWeight: 600 }}>{ERR[sp.error] ?? "Не удалось войти."}</p>}
       {googleEnabled() && (
         <>

@@ -3,8 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { AGENT_KICKER, VERIFY_LABEL, readMinutes } from "@/lib/home";
 import { Refs, Sources, fmtDate } from "@/components/ui";
-import { createChannelDraft } from "../../publications/actions";
-import ChannelDraftForm from "@/components/ChannelDraftForm";
+import ArticlePosts from "@/components/ArticlePosts";
 
 export const dynamic = "force-dynamic";
 // Channel drafts call a model from a server action on this page.
@@ -33,7 +32,7 @@ export default async function Article({ params }: { params: Promise<{ id: string
         Как подготовлено: редактор {a.agentId.toUpperCase()}, конфигурация v{run?.configVersion}, провайдер {run?.providerId}, модель {run?.model}
         {run?.providerId === "manual" && " (ручной режим, без вызова API)"}{run?.costUsd != null && ` · стоимость $${run.costUsd.toFixed(3)}`}.
       </p>
-      <ChannelDraftForm articleId={a.id} action={createChannelDraft} />
+      <ArticlePosts articleId={a.id} editor={a.agentId} />
     </article>
   );
 }

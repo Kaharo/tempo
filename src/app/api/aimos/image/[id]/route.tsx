@@ -16,6 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     image: d.generation?.image ?? { kicker: "", headline: d.title ?? "", statValue: null, statLabel: null },
     dateIso: a ? `${a.editionDate}T12:00:00Z` : d.createdAt.toISOString(),
     publishers: (a?.citations ?? []).map((c) => c.publisher),
+    agentId: d.generation?.agentId ?? a?.agentId ?? null,
   });
   const download = new URL(req.url).searchParams.has("download");
   res.headers.set("Cache-Control", "private, max-age=60");

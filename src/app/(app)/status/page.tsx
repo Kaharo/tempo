@@ -2,10 +2,11 @@ import { desc, inArray } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { editionFreshness } from "@/lib/jobs/runner";
 import { PageHead, fmtDate } from "@/components/ui";
-import { reassemble } from "./actions";
+import { reassemble, writePosts } from "./actions";
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 const FR: Record<string, string> = { fresh: "Сегодняшний выпуск опубликован", incomplete: "Сегодняшний выпуск неполный", delayed: "Сегодняшний выпуск задерживается", previous: "Сегодняшний выпуск ещё не вышел по расписанию", unavailable: "Выпусков нет" };
-const STAGE: Record<string, string> = { collect: "Сбор", process: "Проверка", agents: "Редакторы", assemble: "Сборка", publish: "Публикация" };
+const STAGE: Record<string, string> = { collect: "Сбор", process: "Проверка", agents: "Редакторы", assemble: "Сборка", publish: "Публикация", posts: "Посты" };
 const ST: Record<string, string> = { succeeded: "выполнено", failed: "ошибка", running: "идёт", queued: "в очереди", skipped: "пропущено", cancelled: "отменено" };
 export default async function Status() {
   const [f, jobs, problems, runs] = await Promise.all([
@@ -18,7 +19,10 @@ export default async function Status() {
   return (
     <div className="page wide">
       <PageHead kicker="Уведомления" title={FR[f.state]} dek="Журнал этапов, ошибки и расходы. Всё, что требует внимания, появляется здесь." />
-      <form action={reassemble}><button className="btn">Пересобрать сегодняшний выпуск</button></form>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <form action={reassemble}><button className="btn">Пересобрать сегодняшний выпуск</button></form>
+        <form action={writePosts}><button className="btn grad">Написать посты к выпуску</button></form>
+      </div>
       <p className="fine">Пересборка берёт уже готовые тексты и создаёт новую версию выпуска. Полный перезапуск с редакторами: npm run tempo -- run --force</p>
       <p style={{ marginTop: 20 }}><a href="/briefings" className="arrow" style={{ borderBottom: "1px solid currentColor" }}>Сводки агентов →</a></p>
       <h2>Требует внимания</h2>

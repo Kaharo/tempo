@@ -1,16 +1,23 @@
 @import "tailwindcss";
-@import "@fontsource-variable/onest";
 
-/* ===== TEMPO design tokens (extracted from approved screenshots, see docs/DESIGN_SYSTEM.md) ===== */
+/* ===== minders News tokens — palette and type from minders.kz (see docs/DESIGN_SYSTEM.md) ===== */
 :root {
-  --ink: #0a0a0a;
-  --ink-2: #5c5c5c;      /* secondary text */
-  --ink-3: #8a8a8a;      /* captions */
-  --rule: #0a0a0a;       /* strong rule */
-  --rule-2: #dcdcdc;     /* light rule */
-  --bar: #c9c9c9;        /* inactive chart bars */
-  --paper: #ffffff;
-  --font: "Onest Variable", "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ink: #0b1020;
+  --ink-2: #657087;      /* secondary text */
+  --ink-3: #8993a8;      /* captions */
+  --rule: #cfd7e6;       /* structural line */
+  --rule-2: #e3e8f2;     /* light line */
+  --bar: #d6dcea;        /* inactive chart bars */
+  --paper: #f7f8fc;
+  --card: #ffffff;
+  --blue: #275cff;
+  --violet: #7655ff;
+  --pink: #e726cc;
+  --grad: linear-gradient(110deg, var(--blue) 0%, var(--violet) 52%, var(--pink) 100%);
+  --grad-text: linear-gradient(105deg, var(--violet), var(--blue) 62%, #2fa6ff);
+  --radius: 22px;
+  --ease: cubic-bezier(.2, .75, .25, 1);
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --nav-w: 232px;
   --rail-w: 64px;
   --pad: 48px;
@@ -229,3 +236,68 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lead h1 { max-width: none; }
 .tbl { min-width: 620px; }
 .dateline .u { color: var(--ink); border-bottom: 1px solid var(--rule-2); }
+
+/* ===== minders theme layer ===== */
+body { font-weight: 500; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; border-radius: 6px; }
+.nav { background: color-mix(in srgb, var(--paper) 92%, transparent); border-right-color: var(--rule-2); }
+.nav-sep { background: var(--rule-2); }
+.nav-item { border-radius: 999px; font-weight: 550; color: var(--ink-2); transition: background-color .25s var(--ease), color .25s var(--ease); }
+.nav-item:hover { background: #eaeef7; color: var(--ink); }
+.nav-item[aria-current="page"] { background: var(--ink); color: #f9fbff; }
+.mast { border-bottom-color: var(--rule-2); position: sticky; top: 0; z-index: 15; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.wordmark { display: inline-flex; align-items: center; gap: .22em; font-weight: 700; letter-spacing: -0.065em; }
+.wordmark i { width: .82em; height: .82em; flex: none; background: url("/minders-logo.webp") center / contain no-repeat; margin-right: .06em; }
+.wordmark b { font-weight: 700; background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
+.kicker { letter-spacing: .22em; font-weight: 600; color: var(--ink); }
+.kicker::before { content: "/"; color: var(--blue); padding-right: .7em; letter-spacing: 0; }
+.lead h1, .page h1 { font-weight: 750; letter-spacing: -0.045em; line-height: 1.0; }
+.h-sec, .h-side, .page h2 { font-weight: 700; letter-spacing: -0.025em; }
+.h-side, .page h2 { border-bottom-color: var(--rule); }
+.story h3, .list h3 { font-weight: 650; letter-spacing: -0.015em; }
+.stories, .data-col, .views-area, .view .say { border-color: var(--rule-2); }
+.data-area { border-top-color: var(--rule); }
+.bars i { border-radius: 4px 4px 0 0; }
+.bars i:last-child { background: var(--grad); }
+.tag { border: 1px solid var(--rule); border-radius: 999px; padding: 3px 9px; font-weight: 600; letter-spacing: .1em; color: var(--ink-2); }
+.tag.solid { background: var(--grad); border-color: transparent; color: #fff; padding: 3px 9px; }
+.btn { border-radius: 999px; height: 44px; padding: 0 20px; background: var(--ink); color: #f9fbff; font-size: 14px; transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(16, 27, 56, .16); }
+.btn:disabled { transform: none; box-shadow: none; cursor: default; }
+.btn.grad { background: var(--grad); }
+.field input, textarea { border-radius: 14px !important; border: 1px solid var(--rule) !important; background: var(--card); }
+.field input:focus, textarea:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+.lead-meta { border-top-color: var(--rule-2); }
+.lead-meta .arrow, .arrow { color: var(--ink); }
+.arrow:hover { color: var(--blue); }
+.prose sup a { color: var(--blue); }
+.src a:hover { border-color: var(--blue); color: var(--blue); }
+.tbl th { border-bottom-color: var(--rule); }
+.scrim { background: rgba(11, 16, 32, .22) !important; }
+
+/* Post cards in AIMos */
+.post { background: var(--card); border: 1px solid var(--rule-2); border-radius: var(--radius); padding: 22px 24px; margin: 0 0 18px; box-shadow: 0 1px 0 rgba(16, 27, 56, .03); }
+.post-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 650; background: #eef2f8; color: var(--ink); }
+.chip.on { background: var(--ink); color: #f9fbff; }
+.post-img { width: 100%; max-width: 560px; border-radius: 16px; border: 1px solid var(--rule-2); display: block; margin: 14px 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 10px 0; }
+.links button, .links a { font-size: 14px; font-weight: 600; color: var(--ink); border-bottom: 1px solid var(--rule); padding-bottom: 1px; }
+.links button:hover, .links a:hover { color: var(--blue); border-color: var(--blue); }
+.list > li.post { padding: 22px 24px; border-bottom: 1px solid var(--rule-2); }
+@media (max-width: 639px) { .post, .list > li.post { padding: 18px 16px; border-radius: 18px; } }
+.post-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .post-grid { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 24px; grid-template-areas: "text img" "share img" "acts img"; align-items: start; }
+  .post-grid .post-text { grid-area: text; }
+  .post-grid .post-img { grid-area: img; margin-top: 12px; }
+  .post-grid .post-share { grid-area: share; }
+  .post-grid .post-acts { grid-area: acts; }
+}
+.post-group { list-style: none; margin: 34px 0 0; }
+.post-group > h3 { font-size: 21px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; margin: 0 0 14px; }
+.post-group > h3 a:hover { color: var(--blue); }
+.lead h1 { font-size: 52px; letter-spacing: -0.035em; hyphens: auto; overflow-wrap: break-word; }
+.page h1 { hyphens: auto; overflow-wrap: break-word; }
+@media (max-width: 1199px) { .lead h1 { font-size: 42px; } }
+@media (max-width: 639px) { .lead h1 { font-size: 32px; } }

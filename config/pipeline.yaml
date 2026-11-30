@@ -10,6 +10,7 @@ schedule:
   agents: "06:30"
   assemble: "07:00"
   publish: "07:30"
+  posts: "07:30"     # editors write LinkedIn / Telegram / X posts right after publishing
 
 retry:
   max_attempts: 3

@@ -7,7 +7,7 @@ export default async function Briefings() {
   const dates = [...new Set(all.map((b) => b.date))];
   return (
     <div className="page">
-      <PageHead kicker="Сводки агентов" title="Что прислали ваши агенты" dek="Сводки задач, которые работают по расписанию вне TEMPO. Текст — от агента, как прислан." />
+      <PageHead kicker="Сводки агентов" title="Что прислали ваши агенты" dek="Сводки задач, которые работают по расписанию вне minders News. Текст — от агента, как прислан." />
       {!all.length && <p className="empty"><b>Сводок пока нет</b>Подключены источники: {sources.map((s) => s.name).join(", ")}. Первая сводка появится после ближайшего запуска.</p>}
       {dates.map((d) => (
         <section key={d}>

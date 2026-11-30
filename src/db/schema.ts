@@ -309,6 +309,18 @@ export const publicationDrafts = pgTable("publication_drafts", {
   updatedAt: updated(),
 });
 
+/** The owner's edits to agent-written posts: before/after pairs the writer learns his style from. */
+export const voiceEdits = pgTable("voice_edits", {
+  id: id(),
+  draftId: uuid("draft_id").notNull().references(() => publicationDrafts.id),
+  channel: text("channel").notNull(),
+  language: text("language").notNull(),
+  agentId: text("agent_id"),
+  before: text("before").notNull(),
+  after: text("after").notNull(),
+  createdAt: created(),
+}, (t) => [index("voice_edits_channel_idx").on(t.channel, t.createdAt)]);
+
 /** Approval is bound to a specific draft version, channel, language and window. */
 export const approvals = pgTable("approvals", {
   id: id(),

@@ -153,7 +153,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <p className="fine">Мнения авторов, не проверенные факты.{e.notes.length > 0 && ` ${e.notes.join(" · ")}.`}</p>
 
           <div className="aimos">
-            <h2 className="h-side"><Link href="/aimos">AIMos — публикации</Link></h2>
+            <h2 className="h-side"><Link href="/publications">Посты редакторов</Link></h2>
             <div className="trio">
               <div><div className="stat">{aimos.published}</div><div className="stat-l">вышло</div></div>
               <div><div className="stat">{aimos.drafts}</div><div className="stat-l">{plural(aimos.drafts, "черновик", "черновика", "черновиков")}</div></div>

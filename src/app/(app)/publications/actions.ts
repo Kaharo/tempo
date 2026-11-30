@@ -3,24 +3,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
-import { adaptArticle } from "@/lib/aimos/adapt";
-import { CHANNELS, PROFILES, type Channel } from "@/lib/aimos/channels";
+import { createPost } from "@/lib/aimos/adapt";
+import { CHANNELS, type Channel } from "@/lib/aimos/channels";
 
-/** One article → one native draft for the chosen channel (LinkedIn EN, Telegram RU, X EN). */
+/** Asks the article's editor for a (new) post for one channel. */
 export async function createChannelDraft(form: FormData) {
   const articleId = String(form.get("articleId") ?? "");
   const channel = String(form.get("channel") ?? "") as Channel;
-  const note = String(form.get("note") ?? "").slice(0, 1000);
   if (!CHANNELS.includes(channel)) return;
-  const a = await db.query.articles.findFirst({ where: eq(schema.articles.id, articleId) });
-  if (!a) return;
-  const out = await adaptArticle(a.id, channel, note);
-  if (!out) return;
-  const [d] = await db.insert(schema.publicationDrafts).values({
-    channel, language: PROFILES[channel].language, title: a.headline, body: out.text,
-    originArticleId: a.id, sourceItemIds: a.citations.map((c) => c.sourceItemId), generation: out.generation,
-  }).returning();
-  revalidatePath("/publications");
+  const d = await createPost(articleId, channel, false);
+  if (!d) return;
+  revalidatePath("/aimos"); revalidatePath("/publications"); revalidatePath(`/article/${articleId}`);
   redirect(`/publications#d-${d.id}`);
 }
 
@@ -29,9 +22,13 @@ export async function saveDraft(form: FormData) {
   if (!d) return;
   const body = String(form.get("body") ?? d.body); const channel = String(form.get("channel") ?? d.channel);
   const changed = body !== d.body || channel !== d.channel;
+  // The owner's correction of an editor-written post is what the writers learn his style from.
+  if (body.trim() !== d.body.trim() && d.generation) {
+    await db.insert(schema.voiceEdits).values({ draftId: d.id, channel: d.channel, language: d.language, agentId: d.generation.agentId ?? null, before: d.body, after: body });
+  }
   // Any edit creates a new version and voids review state: approvals are bound to a version.
   await db.update(schema.publicationDrafts).set({ body, channel, language: channel === "telegram" ? "ru" : "en", version: changed ? d.version + 1 : d.version, status: changed ? "draft" : d.status, updatedAt: new Date() }).where(eq(schema.publicationDrafts.id, id));
-  revalidatePath("/publications");
+  revalidatePath("/publications"); revalidatePath("/aimos");
 }
 
 export async function setDraftStatus(form: FormData) {
@@ -51,5 +48,5 @@ export async function setDraftStatus(form: FormData) {
   // Manual publishing by the owner (copy / share sheet); TEMPO only records it.
   if (to === "published" && d.status === "approved") await db.update(schema.publicationDrafts).set({ status: "published", updatedAt: new Date() }).where(eq(schema.publicationDrafts.id, id));
   if (to === "archived") await db.update(schema.publicationDrafts).set({ status: "archived", updatedAt: new Date() }).where(eq(schema.publicationDrafts.id, id));
-  revalidatePath("/publications");
+  revalidatePath("/publications"); revalidatePath("/aimos");
 }

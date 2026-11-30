@@ -12,7 +12,7 @@ const PRIMARY = [
   { href: "/projects", label: "Проекты", Icon: Layers },
   { href: "/progress", label: "Прогресс", Icon: TrendingUp },
   { href: "/ideas", label: "Идеи", Icon: Lightbulb },
-  { href: "/publications", label: "Публикации", Icon: File },
+  { href: "/publications", label: "Посты", Icon: File },
 ];
 const PERSONAL = [
   { href: "/calendar", label: "Календарь", Icon: Calendar },
@@ -63,7 +63,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <div className="main">
         <header className="mast">
           <button className="mast-menu" onClick={toggle} aria-label="Меню"><Menu size={20} strokeWidth={1.75} /></button>
-          <Link href="/" className="wordmark">TEMPO</Link>
+          <Link href="/" className="wordmark" aria-label="minders News"><i aria-hidden />minders <b>news</b></Link>
         </header>
         {children}
       </div>
