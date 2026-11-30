@@ -37,9 +37,9 @@ export async function renderCard(c: CardInput) {
   const logoSrc = await loadLogo();
   return new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: `${px(60)}px ${px(72)}px`, overflow: "hidden" }}>
+      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: `${px(60)}px ${px(72)}px`, overflow: "hidden", justifyContent: square ? "center" : "flex-start", gap: square ? px(64) : 0 }}>
         <div style={{ position: "absolute", right: -px(220), top: -px(260), width: px(640), height: px(640), borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
-        <div style={{ position: "absolute", right: tall ? -px(110) : square ? px(70) : -px(90), top: tall ? px(150) : square ? px(70) : -px(120), width: px(300), height: px(300), borderRadius: 9999, border: `${Math.max(1, px(1.5))}px solid rgba(118,85,255,.28)`, display: "flex" }} />
+        <div style={{ position: "absolute", right: tall ? -px(110) : square ? -px(40) : -px(90), top: tall ? px(150) : square ? -px(150) : -px(120), width: px(300), height: px(300), borderRadius: 9999, border: `${Math.max(1, px(1.5))}px solid rgba(118,85,255,.28)`, display: "flex" }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: px(12) }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -50,7 +50,8 @@ export async function renderCard(c: CardInput) {
           </div>
           <span style={{ fontSize: px(19), color: MUTED, letterSpacing: "0.12em", textTransform: "uppercase" }}>{fmt(c.dateIso, lang)}</span>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: px(30) }}>
+        {/* square/portrait: everything sits in a centred band, so feed previews that crop top and bottom keep the logo and credit */}
+        <div style={{ display: "flex", flexDirection: "column", flexGrow: square ? 0 : 1, justifyContent: "center", gap: px(30) }}>
           <div style={{ display: "flex", fontSize: px(20), fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase" }}>
             <span style={{ color: "#275cff", paddingRight: px(14) }}>/</span><span>{img.kicker}</span>
           </div>

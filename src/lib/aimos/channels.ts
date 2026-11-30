@@ -22,8 +22,8 @@ export type ChannelProfile = {
 export const PROFILES: Record<Channel, ChannelProfile> = {
   linkedin: {
     id: "linkedin", label: "LinkedIn", language: "en", maxChars: 3000, targetChars: [1000, 1900],
-    // Image post, not a link preview: 4:5 portrait takes the most room in the mobile feed.
-    image: { width: 1080, height: 1350 },
+    // Image post: square — portrait 4:5 gets cropped top and bottom in feed previews.
+    image: { width: 1200, height: 1200 },
     brief: `LinkedIn post in English, in the minders voice adapted to English (keep the rhythm and humour, not the Russian idioms). This is the channel for your analysis: readers are colleagues and AI practitioners who want to know what it means.
 Shape (paragraphs of 1–3 short sentences, blank line between them):
 1. The surprising fact itself, with the key number. Optionally a short dry second line ("And no, that's not a typo. 😁").
