@@ -29,6 +29,14 @@ describe("AIMos channel checks", () => {
     expect(checkPost(PROFILES.telegram, t, src, "Мне интересна экономика терафлопса")).toEqual([]);
     expect(checkPost(PROFILES.linkedin, "I think this matters.\n\nSources: The Verge", src, "")).toContain("first-person opinion without an author note");
   });
+  it("keeps the minders voice: no lists, only 😁, no hashtags", () => {
+    const url = "\nИсточник: https://www.theverge.com/x";
+    expect(checkPost(PROFILES.telegram, `Факт.\n— пункт${url}`, src, "")).toContain("no bullet or numbered lists — write short paragraphs");
+    expect(checkPost(PROFILES.telegram, `Факт 😁 и ещё 😁${url}`, src, "").some((e) => e.startsWith("😁 used 2"))).toBe(true);
+    expect(checkPost(PROFILES.telegram, `Факт 🚀${url}`, src, "")).toContain("only 😁 is allowed, found 🚀");
+    expect(checkPost(PROFILES.telegram, `Факт #AI${url}`, src, "")).toContain("no hashtags");
+    expect(checkPost(PROFILES.linkedin, "Fact. 😁\n\nTwist. 😁\n\nEnd. 😁\n\nSources: The Verge", src, "")).toEqual([]);
+  });
   it("Telegram needs the source link, X must not have one", () => {
     expect(checkPost(PROFILES.telegram, "Текст без ссылки", src, "")).toContain("Telegram post needs the source URL on the last line");
     expect(checkPost(PROFILES.x, "FCC cleared 1M satellites https://www.theverge.com/x", src, "")).toContain("X post must not contain a URL");

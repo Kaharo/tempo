@@ -2,8 +2,8 @@
 import { useFormStatus } from "react-dom";
 
 const CHANNELS = [
-  { id: "linkedin", label: "LinkedIn", hint: "EN · аналитический пост" },
-  { id: "telegram", label: "Telegram", hint: "RU · готов к публикации" },
+  { id: "linkedin", label: "LinkedIn", hint: "EN · пост в стиле minders" },
+  { id: "telegram", label: "Telegram", hint: "RU · minders, сразу в канал" },
   { id: "x", label: "X", hint: "EN · одна мысль" },
 ] as const;
 

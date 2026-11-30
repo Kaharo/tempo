@@ -1,3 +1,5 @@
+import { VOICE_EXAMPLES, VOICE_RULES } from "./voice";
+
 /**
  * AIMos channel profiles. One article → one native draft per channel.
  * Mirrors content/CHANNEL_PROFILES.md in the AIMos project (v0.3).
@@ -19,36 +21,35 @@ export type ChannelProfile = {
 
 export const PROFILES: Record<Channel, ChannelProfile> = {
   linkedin: {
-    id: "linkedin", label: "LinkedIn", language: "en", maxChars: 3000, targetChars: [1200, 2200],
+    id: "linkedin", label: "LinkedIn", language: "en", maxChars: 3000, targetChars: [600, 1400],
     image: { width: 1200, height: 627 },
-    brief: `LinkedIn post in English for colleagues and AI practitioners. Analytical, calm, specific.
-Structure (short paragraphs, blank line between them, no headings, no emojis):
-1. What happened — who, what, when, with the key number. 1–2 sentences.
-2. Why it matters / the logic behind it — 1 paragraph, only what the sources support.
-3. "What this could change:" followed by 2–3 lines starting with "— ". Each is a consequence for a named group (companies, regulators, buyers of AI infrastructure, competitors). Phrase forecasts conditionally ("if…, then…"); never as established fact; no time horizons the sources don't give.
-4. "What we don't know yet:" followed by 2–3 lines starting with "— ", taken from the uncertainties.
-5. AUTHOR'S TAKE only if provided (see below), in first person.
-6. Last line: "Sources: " + publisher names separated by " · ". No URLs in the post body.
-Hashtags: 0–3 at the very end, only if they are specific (e.g. #SpaceX), never generic (#AI #Innovation).`,
+    brief: `LinkedIn post in English, in the minders voice adapted to English (keep the rhythm and humour, not the Russian idioms).
+Shape (paragraphs of 1–2 short sentences, blank line between them):
+1. The surprising fact itself, with the key number. Optionally a short dry second line ("And no, that's not a typo. 😁").
+2. Two or three facts that make it concrete — who, how much, what's new. Organisations' claims as their claims ("SpaceX says…").
+3. The turn in one short line, then the one thing that doesn't add up or isn't known yet, told through the concrete contrast in the facts (a huge number vs a missing basic detail).
+4. AUTHOR'S TAKE only if AUTHOR NOTE is given — in first person, in his words.
+5. A closing line that returns to the opening image or makes a two-half parallel. Not a moral, not a summary.
+6. Last line: "Sources: " + publisher names separated by " · ". No URLs in the body. No hashtags.`,
   },
   telegram: {
-    id: "telegram", label: "Telegram", language: "ru", maxChars: 1000, targetChars: [650, 950],
+    id: "telegram", label: "Telegram", language: "ru", maxChars: 1000, targetChars: [400, 850],
     image: { width: 1280, height: 1280 },
-    brief: `Пост для Telegram-канала сообщества практиков (minders), на русском, разговорный, но точный.
-Текст пойдёт подписью к картинке, поэтому строго до 1000 знаков, включая ссылку. Публикуется без правок: никаких плейсхолдеров, пометок, квадратных скобок, ссылок вида [1].
-Структура:
-1. Суть в 1–2 строках: кто, что, ключевая цифра.
-2. Пустая строка, затем 2–3 строки, начинающиеся с «— »: что это может изменить и для кого (условно, без выдуманных сроков).
-3. Одна строка «Чего не знаем: …» — самое важное неизвестное.
-4. МНЕНИЕ АВТОРА — только если оно дано (см. ниже), от первого лица, одной-двумя фразами.
-5. Последняя строка: «Источник: » + один URL первоисточника из списка.
-Без хэштегов, без эмодзи, без markdown-разметки (звёздочек, подчёркиваний).`,
+    brief: `Пост для Telegram-канала minders на русском. Его публикуют без правок, подписью к картинке, поэтому строго до 1000 знаков вместе со ссылкой.
+Форма (короткие абзацы по одной-две фразы, пустая строка между ними):
+1. Сам неожиданный факт с цифрой.
+2. Одна-две детали, которые делают его осязаемым.
+3. Поворот одной короткой фразой и то, чего не хватает или что не сходится, — через конкретный контраст из фактов. Юмор — только если он вырастает из этого контраста.
+4. МНЕНИЕ АВТОРА — только если дана заметка автора, от первого лица, его словами.
+5. Можно закончить коротким вопросом к сообществу, если он настоящий и конкретный (что бы вы сделали / кто уже пробовал), а не приманка.
+6. Последняя строка: «Источник: » + один URL первоисточника из списка.
+Никаких плейсхолдеров, квадратных скобок, ссылок вида [1], хэштегов, markdown-звёздочек.`,
   },
   x: {
-    id: "x", label: "X", language: "en", maxChars: 280, targetChars: [160, 270],
+    id: "x", label: "X", language: "en", maxChars: 280, targetChars: [140, 270],
     image: { width: 1600, height: 900 },
-    brief: `Post for X (account "The Curious Builder", rubric AI Radar), English, max 270 characters.
-One idea: the fact with its key number + the single least obvious consequence or open question. Plain words, no thread, no URL (the link goes in a reply), 0–1 hashtag, no emojis.`,
+    brief: `Post for X (account "The Curious Builder", rubric AI Radar) in English, minders voice, max 270 characters.
+The fact with its number + the one detail that doesn't add up, as a dry two-half line. Like A-002: short lines, punchline from the facts, 😁 at most once. No URL (the link goes in a reply), no hashtags.`,
   },
 };
 
@@ -64,12 +65,17 @@ export const BANNED = [
 export type DraftSource = { headline: string; dek: string | null; body: string[]; facts: string[]; interpretation: string[]; uncertainties: string[]; citations: { ref: number; publisher: string; title: string; url: string; publishedAt: string | null }[]; editor: string; section: string; editionDate: string };
 
 export function buildPrompt(p: ChannelProfile, src: DraftSource, authorNote: string) {
-  const system = `You are the AIMos channel editor for Kanat (Kana), an AI and digital-transformation practitioner in Astana.
-You adapt one verified analytical article into a native post for ONE channel. You do not add facts.
+  const system = `You are the AIMos channel editor for Kanat (Kana), an AI and digital-transformation practitioner in Astana who runs the minders AI community.
+You turn one verified analytical article into a native post for ONE channel, in his minders voice. You do not add facts.
+
+${VOICE_RULES}
+
+${VOICE_EXAMPLES}
 
 Hard rules:
 - Use only facts present in the article's "Facts" and "Body". Keep every number, name and date exactly as given.
-- The editor's "Interpretation" is analysis, not Kanat's opinion. Use it for consequences, phrased as conditional analysis, never as "I think".
+- The editor's "Interpretation" is the newsroom's analysis, not Kanat's opinion. Use at most one point from it, phrased conditionally ("if…"), never as "I think". Prefer the Unknowns — what nobody has disclosed is usually the real story.
+- The examples use first person because they are his own stories. Here you must not invent his experience, team, projects, reactions or opinions.
 - First person ("I", "я") is allowed ONLY inside the author's take, and only if AUTHOR NOTE is non-empty. Translate/condense it faithfully; do not add opinions he did not give.
 - If AUTHOR NOTE is empty: no first person, no opinion section, no placeholder.
 - Banned: generic sentences that would fit any news story; clichés (${BANNED.slice(0, 12).join(", ")} and similar).
@@ -131,6 +137,12 @@ export function checkPost(p: ChannelProfile, text: string, src: DraftSource, aut
     const fp = p.language === "ru" ? /(^|[\s«(])(я|мне|меня|по-моему|на мой взгляд)(?=[\s,.!?:;»)]|$)/i : /(^|[\s"(])(I|I'm|I've|I'd|in my view|my take)(?=[\s,.!?:;")'’]|$)/;
     if (fp.test(t)) errors.push("first-person opinion without an author note");
   }
+  if (/^\s*(?:[-–—•*]|\d+[.)])\s/m.test(t)) errors.push("no bullet or numbered lists — write short paragraphs");
+  const grin = (t.match(/😁/g) ?? []).length;
+  if (grin > (p.id === "linkedin" ? 3 : 1)) errors.push(`😁 used ${grin} times; limit for ${p.label} is ${p.id === "linkedin" ? 3 : 1}`);
+  const other = t.replace(/😁/g, "").match(/\p{Extended_Pictographic}/gu);
+  if (other) errors.push(`only 😁 is allowed, found ${[...new Set(other)].join(" ")}`);
+  if (/#[\p{L}\d_]+/u.test(t.replace(/https?:\/\/\S+/g, ""))) errors.push("no hashtags");
   const urls = t.match(/https?:\/\/\S+/g) ?? [];
   const known = new Set(src.citations.map((c) => c.url));
   for (const u of urls) if (!known.has(u.replace(/[).,»]+$/, ""))) errors.push(`URL not in the article sources: ${u}`);
@@ -159,15 +171,15 @@ export function templatePost(p: ChannelProfile, src: DraftSource, authorNote: st
     const s = `${src.headline}. ${src.uncertainties[0] ?? ""}`.trim();
     lines.push(s.length > 270 ? s.slice(0, 267).replace(/\s+\S*$/, "") + "…" : s);
   } else if (p.id === "telegram") {
-    lines.push(src.dek ? `${src.headline}. ${src.dek}` : src.headline, "");
-    src.interpretation.slice(0, 2).forEach((x) => lines.push(`— ${x}`));
-    if (src.uncertainties[0]) lines.push("", `Чего не знаем: ${src.uncertainties[0]}`);
+    lines.push(src.headline + ".");
+    if (src.dek) lines.push("", src.dek);
+    if (src.uncertainties[0]) lines.push("", `Чего пока никто не сказал: ${src.uncertainties[0].replace(/^./, (c) => c.toLowerCase())}`);
     if (note) lines.push("", note);
     if (first) lines.push("", `Источник: ${first.url}`);
   } else {
-    lines.push(src.headline, "", ...(src.dek ? [src.dek, ""] : []));
-    lines.push("Что это может изменить:", ...src.interpretation.slice(0, 3).map((x) => `— ${x}`), "");
-    lines.push("Чего мы пока не знаем:", ...src.uncertainties.slice(0, 3).map((x) => `— ${x}`));
+    lines.push(src.headline + ".");
+    if (src.dek) lines.push("", src.dek);
+    if (src.uncertainties[0]) lines.push("", `Чего пока никто не сказал: ${src.uncertainties[0].replace(/^./, (c) => c.toLowerCase())}`);
     if (note) lines.push("", note);
     lines.push("", `Источники: ${[...new Set(src.citations.map((c) => c.publisher))].join(" · ")}`);
   }
