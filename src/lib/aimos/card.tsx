@@ -26,18 +26,20 @@ export async function renderCard(c: CardInput) {
   const p = PROFILES[c.channel as Channel] ?? PROFILES.linkedin;
   const img = c.image;
   const { width: W, height: H } = p.image;
-  const u = W / 1200;
+  const tall = H / W > 1.1;
+  // Portrait (LinkedIn 4:5) is read on phones: larger type per pixel.
+  const u = tall ? W / 1000 : W / 1200;
   const square = H / W > 0.9;
-  const publishers = [...new Set(c.publishers.map((x) => x.replace(/ — .*$/, "")))].slice(0, 4).join(" · ");
+  const publishers = [...new Set(c.publishers.map((x) => x.replace(/ — .*$/, "")))].slice(0, tall ? 5 : 4).join(" · ");
   const lang = c.language;
-  const headSize = Math.round((img.headline.length > 70 ? 56 : 66) * u * (square ? 1.25 : 1));
+  const headSize = Math.round((img.headline.length > 70 ? 56 : 66) * u * (tall ? 1.18 : square ? 1.25 : 1));
   const px = (n: number) => Math.round(n * u);
   const logoSrc = await loadLogo();
   return new ImageResponse(
     (
       <div style={{ width: W, height: H, display: "flex", flexDirection: "column", position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: `${px(60)}px ${px(72)}px`, overflow: "hidden" }}>
         <div style={{ position: "absolute", right: -px(220), top: -px(260), width: px(640), height: px(640), borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
-        <div style={{ position: "absolute", right: square ? px(70) : -px(90), top: square ? px(70) : -px(120), width: px(300), height: px(300), borderRadius: 9999, border: `${Math.max(1, px(1.5))}px solid rgba(118,85,255,.28)`, display: "flex" }} />
+        <div style={{ position: "absolute", right: tall ? -px(110) : square ? px(70) : -px(90), top: tall ? px(150) : square ? px(70) : -px(120), width: px(300), height: px(300), borderRadius: 9999, border: `${Math.max(1, px(1.5))}px solid rgba(118,85,255,.28)`, display: "flex" }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: px(12) }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -52,17 +54,20 @@ export async function renderCard(c: CardInput) {
           <div style={{ display: "flex", fontSize: px(20), fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase" }}>
             <span style={{ color: "#275cff", paddingRight: px(14) }}>/</span><span>{img.kicker}</span>
           </div>
-          <div style={{ fontSize: headSize, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.035em", display: "flex", maxWidth: square ? "100%" : "92%" }}>{img.headline}</div>
+          <div style={{ fontSize: headSize, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.035em", display: "flex", flexWrap: "wrap", columnGap: "0.24em", maxWidth: square ? "100%" : "92%" }}>
+            {/* word by word, so hyphenated words ("AI-chip", "ИИ-чипами") never break at the hyphen */}
+            {img.headline.split(/\s+/).map((w, i) => <span key={i} style={{ whiteSpace: "nowrap" }}>{w}</span>)}
+          </div>
           {img.statValue && (
-            <div style={{ display: "flex", alignItems: "center", gap: px(22) }}>
-              <span style={{ fontSize: px(80), fontWeight: 700, letterSpacing: "-0.04em", backgroundImage: GRAD, backgroundClip: "text", color: "transparent" }}>{img.statValue}</span>
-              {img.statLabel && <span style={{ fontSize: px(26), color: MUTED, maxWidth: px(560), lineHeight: 1.3 }}>{img.statLabel}</span>}
+            <div style={{ display: "flex", flexDirection: tall ? "column" : "row", alignItems: tall ? "flex-start" : "center", gap: tall ? px(4) : px(22), marginTop: tall ? px(16) : 0 }}>
+              <span style={{ fontSize: px(tall ? 150 : 80), lineHeight: 1, fontWeight: 700, letterSpacing: "-0.04em", backgroundImage: GRAD, backgroundClip: "text", color: "transparent" }}>{img.statValue}</span>
+              {img.statLabel && <span style={{ fontSize: px(tall ? 30 : 26), color: MUTED, maxWidth: px(tall ? 760 : 560), lineHeight: 1.3 }}>{img.statLabel}</span>}
             </div>
           )}
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: px(18), fontSize: px(19), color: MUTED }}>
-          <span style={{ maxWidth: "62%", display: "flex" }}>{publishers ? `${lang === "ru" ? "Источники" : "Sources"}: ${publishers}` : ""}</span>
-          {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: px(8), color: INK, fontWeight: 700 }}><span style={{ width: px(10), height: px(10), borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: px(18), fontSize: px(tall ? 17 : 19), color: MUTED, gap: px(24) }}>
+          <span style={{ maxWidth: tall ? "58%" : "62%", display: "flex", lineHeight: 1.4 }}>{publishers ? `${lang === "ru" ? "Источники" : "Sources"}: ${publishers}` : ""}</span>
+          {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: px(8), color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: px(10), height: px(10), borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
         </div>
       </div>
     ),
