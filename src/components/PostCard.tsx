@@ -34,12 +34,12 @@ export default function PostCard({ d, showTitle = true }: { d: Draft; showTitle?
         {d.body.length} / {prof.maxChars} знаков{over && " — длиннее лимита канала"} · версия {d.version} · {fmtDate(d.updatedAt, true)}
         {g && <> · {g.mode === "model" ? g.model : "шаблон без модели"}{g.learnedFrom && (g.learnedFrom.edits || g.learnedFrom.published) ? ` · учтено правок: ${g.learnedFrom.edits}, постов: ${g.learnedFrom.published}` : ""}</>}
       </p>
-      {g?.warnings?.length ? <p className="cap" style={{ color: "var(--pink)" }}>Внимание: {g.warnings.join("; ")}</p> : null}
+      {g?.warnings?.length ? <p className="cap warn">Внимание: {g.warnings.join("; ")}</p> : null}
       <div className="post-grid">
       {editable ? (
         <form action={saveDraft} className="post-text" style={{ margin: "12px 0 4px" }}>
           <input type="hidden" name="id" value={d.id} />
-          <textarea name="body" defaultValue={d.body} rows={ch === "x" ? 5 : ch === "telegram" ? 12 : 18} style={{ width: "100%", font: "inherit", fontSize: 15, lineHeight: 1.55, padding: 14 }} />
+          <textarea name="body" aria-label={`Текст поста для ${prof.label}`} defaultValue={d.body} rows={ch === "x" ? 5 : ch === "telegram" ? 12 : 18} style={{ width: "100%", font: "inherit", fontSize: 15, lineHeight: 1.55, padding: 14 }} />
           <div style={{ marginTop: 10, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <button className="btn">Сохранить правки</button>
             <span className="cap">Правки запоминаются — следующие посты пишутся с их учётом.</span>

@@ -16,7 +16,7 @@ export default async function Settings() {
   const agents = loadAllAgents();
   const versions = await db.select().from(schema.agents);
   const sources = await db.select().from(schema.sourceProviders);
-  const inp = { height: 40, font: "inherit", border: "1px solid var(--ink)", padding: "0 10px", background: "#fff", width: "100%" } as const;
+  const inp = { height: 44, font: "inherit", border: "1px solid var(--rule)", borderRadius: 14, padding: "0 12px", background: "var(--card)", width: "100%" } as const;
   const F = ({ name, label, value }: { name: string; label: string; value: string[] }) => <label className="field">{label}<input name={name} defaultValue={value.join(", ")} /></label>;
   return (
     <div className="page wide">
@@ -42,7 +42,7 @@ export default async function Settings() {
       </form>
 
       <h2>Редакторы N4U[42]</h2>
-      <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Редактор</th><th>Область</th><th>Модель</th><th>Версия</th><th>Состояние</th></tr></thead><tbody>
+      <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Таблица"><table className="tbl"><thead><tr><th>Редактор</th><th>Область</th><th>Модель</th><th>Версия</th><th>Состояние</th></tr></thead><tbody>
         {agents.map((a) => { const av = getProvider(a.config.model.provider).available(); return (
           <tr key={a.config.id}><td><b>{a.config.name}</b></td><td>{a.config.domain}</td><td>{a.config.model.provider} · {a.config.model.name}<br /><span className="cap">t={a.config.model.temperature} · до {a.config.model.max_tokens} токенов</span></td>
             <td>v{versions.find((v) => v.id === a.config.id)?.activeConfigVersion ?? "—"}</td><td>{!a.config.enabled ? "выключен" : av.ok ? "готов" : `нет доступа: ${av.reason}`}</td></tr>); })}
@@ -52,7 +52,7 @@ export default async function Settings() {
       <h2>Подключения</h2><Integrations categories={["calendar", "projects", "finance", "publishing"]} />
 
       <h2>Источники новостей · {sources.length}</h2>
-      <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Источник</th><th>Уровень</th><th>Темы</th><th>Последний сбор</th></tr></thead><tbody>
+      <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Таблица"><table className="tbl"><thead><tr><th>Источник</th><th>Уровень</th><th>Темы</th><th>Последний сбор</th></tr></thead><tbody>
         {sources.sort((a, b) => a.id.localeCompare(b.id)).map((s) => <tr key={s.id}><td><a href={s.homepage ?? s.url} target="_blank" rel="noreferrer">{s.name}</a><br /><span className="cap">{s.id}</span></td><td>{s.tier}</td><td>{s.topics.join(", ")}</td>
           <td>{s.lastStatus ? `${SRC[s.lastStatus]} · ${fmtDate(s.lastFetchedAt, true)}` : "ещё не собирался"}{s.lastError && <><br /><span className="cap">{s.lastError}</span></>}</td></tr>)}
       </tbody></table></div>

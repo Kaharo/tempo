@@ -63,7 +63,7 @@ export default async function Aimos({ mode, channel }: { mode: "publications" | 
       <Integrations categories={["publishing"]} />
       {mode === "dashboard" && <>
         <h2>Решения</h2>
-        {approvals.length ? <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Когда</th><th>Решение</th><th>Канал</th><th>Версия</th></tr></thead><tbody>
+        {approvals.length ? <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Таблица"><table className="tbl"><thead><tr><th>Когда</th><th>Решение</th><th>Канал</th><th>Версия</th></tr></thead><tbody>
           {approvals.map((a) => <tr key={a.id}><td>{fmtDate(a.createdAt, true)}</td><td>{a.decision === "approved" ? "согласовано" : "отклонено"}</td><td>{a.channel} · {a.language}</td><td>{a.draftVersion}</td></tr>)}
         </tbody></table></div> : <p className="empty" style={{ padding: "18px 0" }}>Решений пока не было.</p>}
         <h2>Отправки</h2>
