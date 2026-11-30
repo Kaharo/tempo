@@ -15,6 +15,20 @@
       "when": 1794762946994,
       "tag": "0001_briefings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796025898536,
+      "tag": "0002_aimos_channel_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796050500985,
+      "tag": "0003_voice_edits",
+      "breakpoints": true
     }
   ]
 }

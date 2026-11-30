@@ -22,7 +22,7 @@ export type SourceDef = z.infer<typeof SourceDef>;
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
 export const PipelineConfig = z.object({
   timezone: z.string(),
-  schedule: z.object({ collect: hhmm, process: hhmm, agents: hhmm, assemble: hhmm, publish: hhmm }),
+  schedule: z.object({ collect: hhmm, process: hhmm, agents: hhmm, assemble: hhmm, publish: hhmm, posts: hhmm.default("07:30") }),
   retry: z.object({ max_attempts: z.number().int().min(1), backoff_seconds: z.array(z.number()) }),
   collection: z.object({
     lookback_hours: z.number(), max_items_per_source: z.number(), request_timeout_ms: z.number(),

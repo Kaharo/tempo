@@ -9,3 +9,10 @@ export async function reassemble() {
   if (!("error" in a && a.error)) await runStage("publish", date, "manual", true);
   revalidatePath("/"); revalidatePath("/status");
 }
+
+/** Editors write the missing posts for today's edition (existing posts are kept). */
+export async function writePosts() {
+  const date = localDate(process.env.TEMPO_TIMEZONE ?? "Asia/Almaty");
+  await runStage("posts", date, "manual", true);
+  revalidatePath("/publications"); revalidatePath("/status");
+}

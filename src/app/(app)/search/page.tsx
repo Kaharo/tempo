@@ -14,7 +14,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
   const n = arts.length + persp.length + items.length;
   return (
     <div className="page"><PageHead kicker="Поиск" title="По выпускам и источникам" />
-      <form style={{ display: "flex", gap: 12 }}><input name="q" defaultValue={q} placeholder="Слово или фраза" autoFocus style={{ flex: 1, height: 44, font: "inherit", border: "1px solid var(--ink)", padding: "0 12px" }} /><button className="btn" style={{ height: 44 }}>Найти</button></form>
+      <form style={{ display: "flex", gap: 12 }}><input name="q" defaultValue={q} placeholder="Слово или фраза" aria-label="Поиск" autoFocus style={{ flex: 1, minWidth: 0, height: 44, font: "inherit", border: "1px solid var(--rule)", borderRadius: 999, padding: "0 18px", background: "var(--card)" }} /><button className="btn" style={{ height: 44 }}>Найти</button></form>
       {q.length >= 2 && n === 0 && <p className="empty" style={{ marginTop: 24 }}>Ничего не найдено по запросу «{q}».</p>}
       {arts.length > 0 && <><h2>Статьи</h2><ul className="list">{arts.map((a) => <li key={a.id}><h3 style={{ marginTop: 0 }}><Link className="t" href={`/article/${a.id}`}>{a.headline}</Link></h3><p>{a.dek}</p></li>)}</ul></>}
       {persp.length > 0 && <><h2>Точки зрения</h2><ul className="list">{persp.map((p) => <li key={p.id}><h3 style={{ marginTop: 0 }}><Link className="t" href={`/n4u?date=${p.editionDate}#${p.agentId}`}>{p.agentId.toUpperCase()} — {p.headline}</Link></h3></li>)}</ul></>}

@@ -303,9 +303,23 @@ export const publicationDrafts = pgTable("publication_drafts", {
   originArticleId: uuid("origin_article_id").references(() => articles.id),
   sourceItemIds: jsonb("source_item_ids").$type<string[]>().notNull().default([]),
   scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+  /** How the text was produced (model or template), the author's note and the image card spec. */
+  generation: jsonb("generation").$type<import("@/lib/aimos/adapt").Generation>(),
   createdAt: created(),
   updatedAt: updated(),
 });
+
+/** The owner's edits to agent-written posts: before/after pairs the writer learns his style from. */
+export const voiceEdits = pgTable("voice_edits", {
+  id: id(),
+  draftId: uuid("draft_id").notNull().references(() => publicationDrafts.id),
+  channel: text("channel").notNull(),
+  language: text("language").notNull(),
+  agentId: text("agent_id"),
+  before: text("before").notNull(),
+  after: text("after").notNull(),
+  createdAt: created(),
+}, (t) => [index("voice_edits_channel_idx").on(t.channel, t.createdAt)]);
 
 /** Approval is bound to a specific draft version, channel, language and window. */
 export const approvals = pgTable("approvals", {

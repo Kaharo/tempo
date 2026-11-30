@@ -8,8 +8,9 @@ import { processStories } from "@/lib/pipeline/process";
 import { listAgentIds } from "@/lib/agents/config";
 import { runAgent, type AgentRunResult } from "@/lib/agents/run";
 import { assembleEdition, publishEdition } from "@/lib/edition/assemble";
+import { writeEditionPosts } from "@/lib/aimos/adapt";
 
-export const STAGES = ["collect", "process", "agents", "assemble", "publish"] as const;
+export const STAGES = ["collect", "process", "agents", "assemble", "publish", "posts"] as const;
 const SOFT_STAGES = new Set<string>(["collect"]);
 export type Stage = (typeof STAGES)[number];
 export type Trigger = "schedule" | "manual" | "retry";
@@ -46,6 +47,8 @@ async function execute(stage: Stage, editionDate: string, force: boolean, jobRun
     }
     case "assemble": return (await assembleEdition(editionDate, { force, mode: mode(), jobRunId })).edition;
     case "publish": return publishEdition(editionDate, { jobRunId });
+    // Each editor writes LinkedIn / Telegram / X posts for its article in the owner's voice.
+    case "posts": return writeEditionPosts(editionDate, { jobRunId });
   }
 }
 
@@ -102,7 +105,7 @@ export async function tick(now = new Date(), budgetMs = 230_000) {
   const hhmm = localHHMM(tz, now);
   const ran: { stage: Stage; status: string; note?: string }[] = [];
   for (const stage of STAGES) {
-    if (hhmm < cfg.schedule[stage]) break; // later stages not due yet
+    if (hhmm < ((cfg.schedule as Record<string, string>)[stage] ?? "00:00")) break; // later stages not due yet
     if (Date.now() - started > budgetMs) { ran.push({ stage, status: "deferred_to_next_tick" }); break; }
     const last = await db.query.jobRuns.findFirst({ where: eq(schema.jobRuns.idempotencyKey, `${stage}:${date}`), orderBy: desc(schema.jobRuns.createdAt) });
     if (last?.status === "succeeded") continue;

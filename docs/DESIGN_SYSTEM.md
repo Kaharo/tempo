@@ -1,15 +1,19 @@
-# Design system
+# Design system — minders News
 
-Source of truth: three approved screenshots (desktop 1600, tablet/fold 768, mobile 390), received 2026-11-15. Tokens and components live in `src/app/globals.css`; the shell in `src/components/Shell.tsx`.
+**Since 2026-11-30 the product is called minders News** and uses the minders visual language (minders.kz): owner's decision. The layout grid from the approved TEMPO screenshots (desktop 1600, tablet 768, mobile 390) is unchanged; colours, type and components follow minders. Tokens and components live in `src/app/globals.css` (base + "minders theme layer"); the shell in `src/components/Shell.tsx`.
 
 ## Tokens
 | Token | Value | Use |
 |---|---|---|
-| `--ink` | #0a0a0a | text, strong rules, active nav, solid tags |
-| `--ink-2` / `--ink-3` | #5c5c5c / #8a8a8a | secondary text / captions |
-| `--rule` / `--rule-2` | #0a0a0a / #dcdcdc | section rules / row dividers |
-| `--bar` | #c9c9c9 | inactive chart bars (last bar is ink) |
-| Font | Onest Variable (self-hosted via `@fontsource-variable/onest`) | matched visually against the screenshots |
+| `--paper` / `--card` | #f7f8fc / #ffffff | page background / post cards |
+| `--ink` | #0b1020 | text, active nav pill, primary buttons |
+| `--ink-2` / `--ink-3` | #657087 / #8993a8 | secondary text / captions |
+| `--rule` / `--rule-2` | #cfd7e6 / #e3e8f2 | section lines / row dividers |
+| `--blue` `--violet` `--pink` | #275cff #7655ff #e726cc | accents; `--grad` (110°) for primary actions, chart highlight, solid tags; `--grad-text` for "news" in the wordmark |
+| Radius | 999px pills, 22px cards, 14px inputs | |
+| Font | system-ui stack (as minders.kz); headlines 700–750, tight tracking | post cards (PNG) use Onest Latin+Cyrillic |
+| Kicker | uppercase, 0.22em tracking, blue "/" prefix | as "AI / PEOPLE / IDEAS" on minders.kz |
+| Logo | `public/minders-logo.webp` (from minders.kz) | wordmark "minders **news**" |
 | `--nav-w` / `--rail-w` | 232px / 64px | expanded nav / icon rail |
 | `--side-w` | 420px | right column (N4U[42], AIMos) |
 

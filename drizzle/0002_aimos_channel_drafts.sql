@@ -1,0 +1,1 @@
+ALTER TABLE "publication_drafts" ADD COLUMN "generation" jsonb;

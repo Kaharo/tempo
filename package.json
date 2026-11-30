@@ -18,6 +18,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
     "@fontsource-variable/onest": "^5.3.1",
+    "@fontsource/onest": "^5.3.1",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
     "lucide-react": "^1.73.0",

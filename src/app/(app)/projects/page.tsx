@@ -7,7 +7,7 @@ const K: [keyof typeof schema.projectSnapshots.$inferSelect, string, boolean][] 
 export default async function Projects() {
   const ps = await db.select().from(schema.projects).where(eq(schema.projects.active, true));
   const snaps = await db.select().from(schema.projectSnapshots).orderBy(desc(schema.projectSnapshots.observedAt)).limit(300);
-  const inp = { height: 44, font: "inherit", border: "1px solid var(--ink)", padding: "0 12px", background: "#fff" } as const;
+  const inp = { height: 44, font: "inherit", border: "1px solid var(--rule)", borderRadius: 14, padding: "0 12px", background: "var(--card)" } as const;
   return (
     <div className="page">
       <PageHead kicker="Проекты" title="Статусы, решения, блокеры" dek="Здесь только то, что записано вами или пришло из подключённых систем." />
@@ -23,7 +23,7 @@ export default async function Projects() {
       <h2>Новая запись</h2>
       <form action={addSnapshot} style={{ display: "grid", gap: 12, marginTop: 18 }}>
         <input name="name" placeholder="Проект" required list="pnames" style={inp} /><datalist id="pnames">{ps.map((p) => <option key={p.id} value={p.name} />)}</datalist>
-        <select name="kind" style={inp}><option value="decision">Решение</option><option value="blocker">Блокер</option><option value="step">Следующий шаг</option><option value="update">Новое</option></select>
+        <select name="kind" aria-label="Тип записи" style={inp}><option value="decision">Решение</option><option value="blocker">Блокер</option><option value="step">Следующий шаг</option><option value="update">Новое</option></select>
         <input name="text" placeholder="Что произошло — одной фразой" required style={inp} />
         <div><button className="btn">Записать</button></div>
       </form>
