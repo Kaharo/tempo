@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROFILES, SIGNATURE_ROOM, buildPrompt, checkPost, cleanImage, signature, templatePost, type DraftSource } from "@/lib/aimos/channels";
+import { PROFILES, SIGNATURE_ROOM, assembleLinkedIn, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type DraftSource } from "@/lib/aimos/channels";
 
 // Real MERIDIAN article from the 30 Nov 2026 edition (abridged).
 const src: DraftSource = {
@@ -46,7 +46,7 @@ describe("AIMos channel checks", () => {
     expect(checkPost(PROFILES.telegram, `Факт 😁 и ещё 😁${url}`, src).some((e) => e.startsWith("😁 used 2"))).toBe(true);
     expect(checkPost(PROFILES.telegram, `Факт 🚀${url}`, src)).toContain("only 😁 is allowed, found 🚀");
     expect(checkPost(PROFILES.telegram, `Факт #AI${url}`, src)).toContain("no hashtags");
-    expect(checkPost(PROFILES.linkedin, "Fact. 😁\n\nTwist. 😁\n\nEnd. 😁\n\nSources: The Verge", src)).toEqual([]);
+    expect(checkPost(PROFILES.linkedin, "Fact. 😁\n\nSources: The Verge", src).some((e) => e.startsWith("😁 used 1"))).toBe(true);
   });
   it("Telegram needs the source link, X must not have one", () => {
     expect(checkPost(PROFILES.telegram, "Текст без ссылки", src)).toContain("Telegram post needs the source URL on the last line");
@@ -63,5 +63,21 @@ describe("AIMos channel checks", () => {
       expect(t.text).not.toMatch(/\[/);
     }
     expect(templatePost(PROFILES.telegram, src).text).toMatch(/Источник: https:\/\/www\.theverge\.com\/x$/);
+  });
+  it("builds the bilingual LinkedIn news post of the day (A-005 format)", () => {
+    const en = "The US Federal Communications Commission (FCC), the regulator that licenses satellites and spectrum, approved SpaceX putting up to 1 million satellites with AI chips into orbit.\n\nIt is the first licence for data centres in space.\n\nHowever! Nobody has disclosed what it costs.\n\nEveryone forgot about the price.";
+    const ru = "Федеральная комиссия по связи США (FCC) — регулятор, который выдаёт разрешения на спутники и частоты, — разрешила SpaceX вывести до 1 млн спутников с ИИ-чипами.\n\nЭто первое разрешение на дата-центры в космосе.\n\nОднако! Никто не раскрыл, сколько это стоит.\n\nВсе забыли про цену и космический мусор на орбите.";
+    const parts = { title_en: "A million AI satellites approved. What's the cost?", title_ru: "Миллион ИИ-спутников одобрен. Какова цена?", en, ru };
+    expect(checkLinkedInParts(parts)).toEqual([]);
+    const post = assembleLinkedIn(parts, src);
+    expect(post.startsWith("A million AI satellites approved. What's the cost?\n\n")).toBe(true);
+    expect(post).toContain("\n\n—\n\nФедеральная комиссия");
+    expect(post.endsWith("Sources: The Verge")).toBe(true);
+    expect(checkPost(PROFILES.linkedin, post, src)).toEqual([]);
+    expect(checkLinkedInParts({ ...parts, en: en + " 😁" })).toContain("no emojis in the LinkedIn post");
+    expect(checkLinkedInParts({ ...parts, ru: en })).toContain("Russian part is not in Russian");
+    expect(checkLinkedInParts({ ...parts, en: ru })).toContain("English part contains Russian text");
+    expect(checkLinkedInParts({ ...parts, ru: undefined })).toContain('missing "ru"');
+    expect(checkLinkedInParts({ ...parts, en: en + "\n\nSources: X" })).toContain("do not write the Sources line; it is added automatically");
   });
 });

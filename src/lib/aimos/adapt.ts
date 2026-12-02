@@ -5,7 +5,7 @@ import { estimateCost, resolveModel } from "@/lib/ai/registry";
 import { extractJson } from "@/lib/agents/output";
 import { log } from "@/lib/log";
 import { AGENT_KICKER } from "@/lib/home";
-import { CHANNELS, PROFILES, buildPrompt, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type Learning } from "./channels";
+import { CHANNELS, PROFILES, assembleLinkedIn, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type LinkedInParts, type Learning } from "./channels";
 
 export type Generation = {
   mode: "model" | "template";
@@ -20,6 +20,7 @@ export type Generation = {
 };
 
 // Defaults when no TEMPO_MODEL_PROVIDER override is set; same resolution as the N4U[42] editors.
+// LinkedIn is the bilingual post of the day; its language column is "en-ru".
 const DEFAULT_PROVIDER = process.env.AIMOS_MODEL_PROVIDER ?? "anthropic";
 const DEFAULT_MODEL = process.env.AIMOS_MODEL ?? "claude-sonnet-5-5";
 const EDITS_IN_PROMPT = 6;
@@ -75,11 +76,22 @@ export async function adaptArticle(articleId: string, channel: Channel): Promise
     try {
       const res = await provider.generate({ model, system, user: prompt, temperature: 0.5, maxTokens: 4000, json: true, runId: `posts-${channel}-${promptHash}-${attempt}` });
       inTok += res.inputTokens ?? 0; outTok += res.outputTokens ?? 0; usedModel = res.model;
-      const j = extractJson(res.text) as { text?: unknown; image?: Record<string, unknown> };
-      const text = typeof j.text === "string" ? j.text.trim() : "";
-      errors = checkPost(p, text, src);
+      const j = extractJson(res.text) as { text?: unknown; image?: Record<string, unknown> } & Partial<Record<keyof LinkedInParts, unknown>>;
+      let text = typeof j.text === "string" ? j.text.trim() : "";
+      let image: ImageSpec;
+      if (channel === "linkedin") {
+        // Bilingual news post: parts are checked, then assembled with one Sources line.
+        errors = checkLinkedInParts(j);
+        const parts = j as LinkedInParts;
+        text = errors.length ? [parts.title_en, parts.en, parts.ru].filter((x) => typeof x === "string").join("\n\n") : assembleLinkedIn(parts, src);
+        if (!errors.length) errors = checkPost(p, text, src);
+        image = { ...cleanImage({ ...j.image, headline: parts.title_en }, src, p), headlineAlt: typeof parts.title_ru === "string" ? parts.title_ru.trim().slice(0, 110) : null };
+      } else {
+        errors = checkPost(p, text, src);
+        image = cleanImage(j.image, src, p);
+      }
       if (!errors.length) {
-        return { text: sign(text), generation: { ...base, mode: "model", provider: provider.id, model: usedModel, inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(usedModel, inTok, outTok), warnings: [], image: cleanImage(j.image, src, p) } };
+        return { text: sign(text), generation: { ...base, mode: "model", provider: provider.id, model: usedModel, inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(usedModel, inTok, outTok), warnings: [], image } };
       }
       prompt = `${user}\n\n# YOUR PREVIOUS ANSWER FAILED THE CHECK\n${errors.map((e) => `- ${e}`).join("\n")}\n\nPrevious text:\n${text}\n\nReturn a corrected JSON object only.`;
     } catch (e) {
@@ -111,11 +123,15 @@ export async function createPost(articleId: string, channel: Channel, auto: bool
  */
 export async function writeEditionPosts(editionDate: string, opts: { jobRunId?: string; concurrency?: number } = {}) {
   const arts = await db.select({ id: schema.articles.id, agentId: schema.articles.agentId }).from(schema.articles).where(eq(schema.articles.editionDate, editionDate));
+  // LinkedIn gets one post a day — the edition's lead story; Telegram and X get every article.
+  const ed = await db.query.editions.findFirst({ where: eq(schema.editions.editionDate, editionDate), orderBy: [desc(schema.editions.isCurrent), desc(schema.editions.version)] });
+  const leadId = ed?.leadArticleId && arts.some((a) => a.id === ed.leadArticleId) ? ed.leadArticleId : arts[0]?.id;
   if (!arts.length) return { articles: 0, created: 0, skipped: 0, templates: 0, costUsd: 0 };
   const existing = await db.select({ a: schema.publicationDrafts.originArticleId, c: schema.publicationDrafts.channel }).from(schema.publicationDrafts)
     .where(inArray(schema.publicationDrafts.originArticleId, arts.map((a) => a.id)));
   const have = new Set(existing.map((e) => `${e.a}:${e.c}`));
-  const jobs = arts.flatMap((a) => CHANNELS.map((c) => ({ articleId: a.id, channel: c }))).filter((j) => !have.has(`${j.articleId}:${j.channel}`));
+  const jobs = arts.flatMap((a) => CHANNELS.filter((c) => c !== "linkedin" || a.id === leadId).map((c) => ({ articleId: a.id, channel: c })))
+    .filter((j) => !have.has(`${j.articleId}:${j.channel}`));
   let created = 0; let templates = 0; let cost = 0; const failed: string[] = [];
   const queue = [...jobs];
   await Promise.all(Array.from({ length: opts.concurrency ?? 9 }, async () => {

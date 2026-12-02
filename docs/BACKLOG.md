@@ -24,7 +24,7 @@ Legend: ✅ done · 🔄 in progress · ⏸ blocked · ⏳ next
 | 18 | Calendar (ICS) adapter | ⏳ | URL |
 | 19 | Finance: choose market-data source; FX/index observations | ⏳ decision | — |
 | 20 | Projects: manual snapshot entry ✅ · GitHub adapter ⏳ | 🔄 | token |
-| 21 | minders News posts: each editor writes LinkedIn/Telegram/X posts for its article in the owner's voice (stage `posts`), signed "prepared by EDITOR · #mindersNews"; owner edits stored in `voice_edits` and fed back into the prompt · AIMos: channel drafts from article (LinkedIn EN / Telegram RU / X EN in the minders voice, own text + PNG card each), edit/versioning, approval records, share sheet / open-in-app ✅ · channel API adapters ⏳ | 🔄 | bot token |
+| 21 | LinkedIn: one bilingual (EN → RU) news post a day for the lead story, A-005 format, bilingual square card · minders News posts: each editor writes LinkedIn/Telegram/X posts for its article in the owner's voice (stage `posts`), signed "prepared by EDITOR · #mindersNews"; owner edits stored in `voice_edits` and fed back into the prompt · AIMos: channel drafts from article (LinkedIn EN / Telegram RU / X EN in the minders voice, own text + PNG card each), edit/versioning, approval records, share sheet / open-in-app ✅ · channel API adapters ⏳ | 🔄 | bot token |
 | 22 | Integration tests against a test DB (tick across days, regeneration) | ⏳ | — |
 | 23 | Browser checks at 1600/768/390 for every page; project and approval flows | ✅ | — |
 | 24 | Weather line in masthead (needs a weather source) | ⏳ decision | — |

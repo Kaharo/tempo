@@ -35,6 +35,7 @@ export async function renderCard(c: CardInput) {
   const headSize = Math.round((img.headline.length > 70 ? 56 : 66) * u * (tall ? 1.18 : square ? 1.25 : 1));
   const px = (n: number) => Math.round(n * u);
   const logoSrc = await loadLogo();
+  if (img.headlineAlt) return renderBilingual(c, W, H, logoSrc);
   return new ImageResponse(
     (
       <div style={{ width: W, height: H, display: "flex", flexDirection: "column", position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: `${px(60)}px ${px(72)}px`, overflow: "hidden", justifyContent: square ? "center" : "flex-start", gap: square ? px(64) : 0 }}>
@@ -69,6 +70,45 @@ export async function renderCard(c: CardInput) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: px(18), fontSize: px(tall ? 17 : 19), color: MUTED, gap: px(24) }}>
           <span style={{ maxWidth: tall ? "58%" : "62%", display: "flex", lineHeight: 1.4 }}>{publishers ? `${lang === "ru" ? "Источники" : "Sources"}: ${publishers}` : ""}</span>
           {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: px(8), color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: px(10), height: px(10), borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
+        </div>
+      </div>
+    ),
+    { width: W, height: H, fonts: await loadFonts() },
+  );
+}
+
+const words = (t: string, style?: Record<string, string>) => t.split(/\s+/).filter(Boolean).map((w, i) => <span key={i} style={{ whiteSpace: "nowrap", ...style }}>{w}</span>);
+const gradText = { backgroundImage: GRAD, backgroundClip: "text", color: "transparent" };
+
+/** LinkedIn news of the day: English headline (its second half in gradient), Russian headline below, editor credit. */
+async function renderBilingual(c: CardInput, W: number, H: number, logoSrc: string) {
+  const en = c.image.headline.trim();
+  const m = en.match(/^(.+?[.!?:])\s+(.+)$/);
+  const [first, second] = m ? [m[1], m[2]] : [en, ""];
+  const enSize = en.length > 60 ? 64 : 76;
+  const ruSize = (c.image.headlineAlt ?? "").length > 60 ? 46 : 54;
+  const tags = [...new Set(c.publishers.map((x) => x.replace(/ — .*$/, "")))].slice(0, 4).join(" · ");
+  return new ImageResponse(
+    (
+      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "center", gap: 64, position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: "60px 84px", overflow: "hidden" }}>
+        <div style={{ position: "absolute", right: -220, top: -260, width: 640, height: 640, borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoSrc} width={44} height={44} alt="" />
+          <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.06em", display: "flex", gap: 8 }}>
+            <span>minders</span><span style={{ backgroundImage: "linear-gradient(105deg, #7655ff, #275cff 62%, #2fa6ff)", backgroundClip: "text", color: "transparent" }}>news</span>
+          </span>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: enSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.035em" }}>
+            {words(first)}{second && words(second, gradText)}
+          </div>
+          <div style={{ display: "flex", width: 120, height: 4, borderRadius: 4, backgroundImage: GRAD }} />
+          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: ruSize, fontWeight: 700, lineHeight: 1.12, letterSpacing: "-0.03em", color: "#2a3349" }}>{words(c.image.headlineAlt ?? "")}</div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: 20, fontSize: 21, color: MUTED, gap: 24 }}>
+          <span style={{ display: "flex" }}>{tags}</span>
+          {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: 8, color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: 10, height: 10, borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
         </div>
       </div>
     ),

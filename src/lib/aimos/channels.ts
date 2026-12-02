@@ -10,7 +10,7 @@ export const CHANNELS: Channel[] = ["linkedin", "telegram", "x"];
 export type ChannelProfile = {
   id: Channel;
   label: string;
-  language: "en" | "ru";
+  language: "en" | "ru" | "en-ru";
   /** Hard limit checked before saving. */
   maxChars: number;
   /** Target range the model is asked for. */
@@ -21,18 +21,22 @@ export type ChannelProfile = {
 
 export const PROFILES: Record<Channel, ChannelProfile> = {
   linkedin: {
-    id: "linkedin", label: "LinkedIn", language: "en", maxChars: 3000, targetChars: [1000, 1900],
-    // Image post: square — portrait 4:5 gets cropped top and bottom in feed previews.
+    // News of the day: one bilingual post (EN, then RU) — the owner's format approved on 2026-11-30 (FCC / Starmind, A-005).
+    id: "linkedin", label: "LinkedIn", language: "en-ru", maxChars: 3000, targetChars: [1100, 1900],
+    // Square: portrait 4:5 gets cropped top and bottom in feed previews.
     image: { width: 1200, height: 1200 },
-    brief: `LinkedIn post in English, in the minders voice adapted to English (keep the rhythm and humour, not the Russian idioms). This is the channel for your analysis: readers are colleagues and AI practitioners who want to know what it means.
-Shape (paragraphs of 1–3 short sentences, blank line between them):
-1. The surprising fact itself, with the key number. Optionally a short dry second line ("And no, that's not a typo. 😁").
-2. Two or three facts that make it concrete — who, how much, what's new. Organisations' claims as their claims ("SpaceX says…").
-3. The logic behind it in plain words — why someone is doing this at all.
-4. The turn in one short line ("Sounds like a plan. But a few details are missing."), then what isn't known, told through the concrete contrast in the facts.
-5. Your analysis: what it could change and for whom (companies, regulators, buyers of AI infrastructure, competitors) — conditional, specific, no time horizons the sources don't give.
-6. A closing line that returns to the opening image or makes a two-half parallel. Not a moral, not a summary.
-7. Last line: "Sources: " + publisher names separated by " · ". No URLs in the body. No hashtags.`,
+    brief: `LinkedIn news post of the day, written twice: first in English, then the same post in Russian. Short and interesting, like example A-005. Readers are colleagues and AI practitioners.
+Return the parts separately (the code assembles the post and adds one "Sources:" line and the credit line once at the very end):
+- "title_en": the headline, ≤ 9 words, two short halves — the fact, then the question or catch ("A million AI satellites approved. What's the cost?").
+- "title_ru": the same headline in Russian, natural, not word-for-word ("Миллион ИИ-спутников одобрен. Какова цена?").
+- "en": 4–5 short paragraphs, 380–750 characters in total:
+  1. The fact with the key number. Spell out every organisation or acronym on first mention and say in a few words what it does ("The US Federal Communications Commission (FCC), the regulator that licenses satellites and spectrum, …").
+  2. One or two facts that make it concrete (what's new, how big) — claims as the organisation's or outlet's claims.
+  3. The logic in plain words: why anyone is doing this ("The pitch makes sense: …").
+  4. The turn: "However!" and what nobody has disclosed — concrete unknowns from the article.
+  5. One closing line: what everyone seems to forget (the price, the risk, the missing detail). A short observation, not a joke, not a moral.
+- "ru": the same post in Russian, adapted, not a literal translation; the turn is «Однако!». Same facts, same order. Acronyms spelled out in Russian on first mention («Федеральная комиссия по связи США (FCC) — регулятор, который…»).
+No emojis. No hashtags. No URLs. No "Sources" line, no credit line — they are added after.`,
   },
   telegram: {
     id: "telegram", label: "Telegram", language: "ru", maxChars: 1000, targetChars: [400, 850],
@@ -89,7 +93,10 @@ Hard rules:
 - Respect the character limit strictly.
 
 Return ONLY a JSON object:
-{
+${p.id === "linkedin" ? `{
+  "title_en": "…", "title_ru": "…", "en": "…", "ru": "…",
+  "image": { "kicker": "2–4 words, English topic", "stat_value": null, "stat_label": null }
+}` : `{
   "text": "the post, ready to publish",
   "image": {
     "kicker": "2–4 words: topic, in the post language",
@@ -97,7 +104,7 @@ Return ONLY a JSON object:
     "stat_value": "one number copied exactly from the facts, or null",
     "stat_label": "≤ 7 words explaining the number, or null"
   }
-}`;
+}`}`;
   const cits = src.citations.map((c) => `[${c.ref}] ${c.publisher} — ${c.title} — ${c.url}${c.publishedAt ? ` (${c.publishedAt.slice(0, 10)})` : ""}`).join("\n");
   const edits = learn.edits.length ? `
 # HOW KANAT CORRECTS POSTS (most recent first) — learn his preferences from the difference and apply them
@@ -107,7 +114,7 @@ ${learn.edits.map((e, i) => `## Edit ${i + 1}\nBEFORE:\n${e.before}\nAFTER (his 
 # POSTS HE PUBLISHED ON THIS CHANNEL (his final versions — the closest reference for tone and length)
 ${learn.published.map((t, i) => `## ${i + 1}\n${t}`).join("\n\n")}
 ` : "";
-  const user = `CHANNEL: ${p.label} · language ${p.language.toUpperCase()} · target ${p.targetChars[0]}–${p.targetChars[1]} characters · hard limit ${p.maxChars - SIGNATURE_ROOM} (the credit line is added after)
+  const user = `CHANNEL: ${p.label} · language ${p.language.toUpperCase()} · ${p.id === "linkedin" ? "English part 380–750 characters, Russian part about the same" : `target ${p.targetChars[0]}–${p.targetChars[1]} characters · hard limit ${p.maxChars - SIGNATURE_ROOM} (the credit line is added after)`}
 
 ${p.brief}
 ${edits}${published}
@@ -132,7 +139,34 @@ ${cits}`;
   return { system, user };
 }
 
-export type ImageSpec = { kicker: string; headline: string; statValue: string | null; statLabel: string | null };
+export type ImageSpec = { kicker: string; headline: string; statValue: string | null; statLabel: string | null; /** Second-language headline (bilingual LinkedIn card). */ headlineAlt?: string | null };
+
+export type LinkedInParts = { title_en: string; title_ru: string; en: string; ru: string };
+const CYR = /[А-Яа-яЁё]/;
+const sourcesLine = (src: DraftSource) => `Sources: ${[...new Set(src.citations.map((c) => c.publisher.replace(/ — .*$/, "")))].join(" · ")}`;
+
+/** Bilingual LinkedIn post: title, English, separator, Russian, one Sources line. The credit line is appended by the caller. */
+export function assembleLinkedIn(x: LinkedInParts, src: DraftSource) {
+  return `${x.title_en.trim()}\n\n${x.en.trim()}\n\n—\n\n${x.ru.trim()}\n\n${sourcesLine(src)}`;
+}
+
+/** Rules for the bilingual LinkedIn parts. */
+export function checkLinkedInParts(x: Partial<Record<keyof LinkedInParts, unknown>>): string[] {
+  const e: string[] = [];
+  for (const k of ["title_en", "title_ru", "en", "ru"] as const) if (typeof x[k] !== "string" || !(x[k] as string).trim()) e.push(`missing "${k}"`);
+  if (e.length) return e;
+  const p = x as LinkedInParts;
+  if (CYR.test(p.en) || CYR.test(p.title_en)) e.push("English part contains Russian text");
+  if (!CYR.test(p.ru) || !CYR.test(p.title_ru)) e.push("Russian part is not in Russian");
+  if (p.title_en.split(/\s+/).length > 11) e.push("title_en is longer than 11 words");
+  for (const [k, v, min, max] of [["en", p.en, 250, 900], ["ru", p.ru, 250, 1000]] as const) {
+    if (v.length < min || v.length > max) e.push(`"${k}" is ${v.length} characters; keep it ${min}–${max}`);
+  }
+  const all = Object.values(p).join("\n");
+  if (/\p{Extended_Pictographic}/u.test(all)) e.push("no emojis in the LinkedIn post");
+  if (/^\s*(sources|источники)\s*:/im.test(all)) e.push("do not write the Sources line; it is added automatically");
+  return e;
+}
 
 const digits = (s: string) => s.replace(/[^\d]/g, "");
 
@@ -148,9 +182,10 @@ export function checkPost(p: ChannelProfile, text: string, src: DraftSource): st
   for (const b of BANNED) if (low.includes(b)) errors.push(`banned phrase: "${b}"`);
   if (/(мы с командой|наша команда|в нашем проекте|у нас в проекте|my team|our team|we built|we tried|in our project)/i.test(t)) errors.push("invented personal experience of the author");
   if (/prepared by|#mindersNews/i.test(t)) errors.push("do not write the credit line; it is added automatically");
-  if (/^\s*(?:[-–—•*]|\d+[.)])\s/m.test(t)) errors.push("no bullet or numbered lists — write short paragraphs");
+  if (/^[ \t]*(?:[-–—•*]|\d+[.)])[ \t]+\S/m.test(t)) errors.push("no bullet or numbered lists — write short paragraphs");
   const grin = (t.match(/😁/g) ?? []).length;
-  if (grin > (p.id === "linkedin" ? 3 : 1)) errors.push(`😁 used ${grin} times; limit for ${p.label} is ${p.id === "linkedin" ? 3 : 1}`);
+  const maxGrin = p.id === "linkedin" ? 0 : 1;
+  if (grin > maxGrin) errors.push(`😁 used ${grin} times; limit for ${p.label} is ${maxGrin}`);
   const other = t.replace(/😁/g, "").match(/\p{Extended_Pictographic}/gu);
   if (other) errors.push(`only 😁 is allowed, found ${[...new Set(other)].join(" ")}`);
   if (/#[\p{L}\d_]+/u.test(t.replace(/https?:\/\/\S+/g, ""))) errors.push("no hashtags");
@@ -189,7 +224,7 @@ export function templatePost(p: ChannelProfile, src: DraftSource): { text: strin
     lines.push(src.headline + ".");
     if (src.dek) lines.push("", src.dek);
     if (src.uncertainties[0]) lines.push("", `Чего пока никто не сказал: ${src.uncertainties[0].replace(/^./, (c) => c.toLowerCase())}`);
-    lines.push("", `Источники: ${[...new Set(src.citations.map((c) => c.publisher))].join(" · ")}`);
+    lines.push("", sourcesLine(src));
   }
   let text = lines.join("\n").trim();
   if (text.length > p.maxChars - SIGNATURE_ROOM) text = text.slice(0, p.maxChars - SIGNATURE_ROOM - 1).replace(/\s+\S*$/, "") + "…";
