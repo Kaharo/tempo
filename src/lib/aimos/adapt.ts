@@ -46,7 +46,11 @@ export async function learning(channel: Channel): Promise<Learning> {
   const pub = await db.select({ body: schema.publicationDrafts.body }).from(schema.publicationDrafts)
     .where(and(eq(schema.publicationDrafts.channel, channel), eq(schema.publicationDrafts.status, "published")))
     .orderBy(desc(schema.publicationDrafts.updatedAt)).limit(PUBLISHED_IN_PROMPT);
+  const rej = await db.select({ body: schema.publicationDrafts.body }).from(schema.publicationDrafts)
+    .where(and(eq(schema.publicationDrafts.channel, channel), eq(schema.publicationDrafts.status, "rejected")))
+    .orderBy(desc(schema.publicationDrafts.updatedAt)).limit(3);
   return {
+    rejected: rej.map((r) => clip(stripSignature(r.body), 900)),
     edits: edits.map((e) => ({ before: clip(stripSignature(e.before), 1400), after: clip(stripSignature(e.after), 1400) })),
     published: pub.map((p) => clip(stripSignature(p.body), 1800)),
   };

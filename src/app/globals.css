@@ -318,3 +318,9 @@ select, input[type="time"], input[type="number"], input[type="text"], input[type
 select:focus, input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 /* overlay drawer must be opaque: content must not show through the menu */
 @media (max-width: 1199px) { .shell[data-nav="open"] .nav { background: var(--paper); box-shadow: 0 24px 60px rgba(16, 27, 56, .18); } }
+/* Recommend / not recommend — the owner's only decision on a post */
+.decide { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
+.decide .btn { height: 48px; font-size: 15px; }
+.post-more { margin-top: 10px; border-top: 1px solid var(--rule-2); padding-top: 10px; }
+.post-more summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink-2); min-height: 28px; display: flex; align-items: center; }
+.post-more summary:hover { color: var(--blue); }

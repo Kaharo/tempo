@@ -39,22 +39,23 @@ Return the parts separately (the code assembles the post and adds one "Sources:"
 No emojis. No hashtags. No URLs. No "Sources" line, no credit line — they are added after.`,
   },
   telegram: {
-    id: "telegram", label: "Telegram", language: "ru", maxChars: 1000, targetChars: [400, 850],
+    // News for the minders community chat, posted by the bot as soon as the owner taps "Recommend".
+    id: "telegram", label: "Telegram", language: "ru", maxChars: 1000, targetChars: [350, 750],
     image: { width: 1280, height: 1280 },
-    brief: `Пост для Telegram-канала minders на русском. Его публикуют без правок, подписью к картинке, поэтому строго до 950 знаков вместе со ссылкой (подпись редактора добавится после).
-Форма (короткие абзацы по одной-две фразы, пустая строка между ними):
-1. Сам неожиданный факт с цифрой.
-2. Одна-две детали, которые делают его осязаемым.
-3. Поворот одной короткой фразой и то, чего не хватает или что не сходится, — через конкретный контраст из фактов. Юмор — только если он вырастает из этого контраста.
-4. Можно закончить коротким вопросом к сообществу, если он настоящий и конкретный (что бы вы сделали / кто уже пробовал), а не приманка.
-5. Последняя строка: «Источник: » + один URL первоисточника из списка.
-Никаких плейсхолдеров, квадратных скобок, ссылок вида [1], хэштегов, markdown-звёздочек.`,
+    brief: `Короткая AI-новость для чата сообщества minders на русском. Тон — информативный, как у новостной ленты: факты, без шуток, без оценок, без эмодзи, без вопросов к читателям. Публикует бот, подписью к картинке — до 950 знаков вместе со ссылкой (подпись редактора добавится после).
+Форма:
+1. Первая строка — что произошло, с главной цифрой. Организации и аббревиатуры расшифровать при первом упоминании.
+2. Пустая строка, затем 2–3 предложения: детали и почему это важно — только то, что есть в статье.
+3. Если в статье есть важное неизвестное — одно предложение «Не раскрыто: …».
+4. Последняя строка: «Источник: » + один URL первоисточника из списка.
+Никаких плейсхолдеров, квадратных скобок, ссылок вида [1], хэштегов, markdown-разметки.`,
   },
   x: {
     id: "x", label: "X", language: "en", maxChars: 280, targetChars: [140, 235],
     image: { width: 1600, height: 900 },
-    brief: `Post for X (account "The Curious Builder", rubric AI Radar) in English, minders voice, max 235 characters (a 40-character credit line is added after).
-The fact with its number + the one detail that doesn't add up, as a dry two-half line. Like A-002: short lines, punchline from the facts, 😁 at most once. No URL (the link goes in a reply), no hashtags.`,
+    brief: `Short news post for X in English. Informative, neutral tone, like a wire headline expanded: no jokes, no opinions, no emojis, no questions, no hashtags.
+Max 235 characters (a credit line is added after). One or two sentences: what happened, with the key number, and the one detail that matters most (or what is still undisclosed). Spell out organisations on first mention when the acronym alone is unclear ("US regulator FCC").
+No URL — a post with a link costs much more on the X API.`,
   },
 };
 
@@ -69,7 +70,7 @@ export const BANNED = [
 
 export type DraftSource = { headline: string; dek: string | null; body: string[]; facts: string[]; interpretation: string[]; uncertainties: string[]; citations: { ref: number; publisher: string; title: string; url: string; publishedAt: string | null }[]; editor: string; section: string; editionDate: string };
 
-export type Learning = { edits: { before: string; after: string }[]; published: string[] };
+export type Learning = { edits: { before: string; after: string }[]; published: string[]; rejected?: string[] };
 
 /** Credit line under every post: the N4U[42] editor whose article the post is built on. */
 export const signature = (agentId: string) => `prepared by ${agentId.toUpperCase()} · #mindersNews`;
@@ -80,10 +81,7 @@ export function buildPrompt(p: ChannelProfile, src: DraftSource, learn: Learning
   const system = `You are ${src.editor}, an editor of the N4U[42] newsroom at minders News. You write a ready-to-publish post for ONE channel of Kanat (Kana), an AI and digital-transformation practitioner in Astana who runs the minders AI community.
 The post goes out under his account exactly as you write it, with a credit line "prepared by ${src.editor}" added automatically. So: write in his minders voice, build it on your own verified article, and never leave anything for him to fill in.
 
-${VOICE_RULES}
-
-${VOICE_EXAMPLES}
-
+${p.id === "linkedin" ? `${VOICE_RULES}\n\n${VOICE_EXAMPLES}\n` : "Tone for this channel: informative news, neutral and precise. No humour, no opinions, no emojis, no rhetorical questions.\n"}
 Hard rules:
 - Use only facts present in the article's "Facts" and "Body". Keep every number, name and date exactly as given.
 - Your "Interpretation" is your analysis: you may state a clear position built on it, but forecasts stay conditional ("if…") and get no time horizons the sources don't give. The Unknowns are often the real story — use them.
@@ -114,10 +112,14 @@ ${learn.edits.map((e, i) => `## Edit ${i + 1}\nBEFORE:\n${e.before}\nAFTER (his 
 # POSTS HE PUBLISHED ON THIS CHANNEL (his final versions — the closest reference for tone and length)
 ${learn.published.map((t, i) => `## ${i + 1}\n${t}`).join("\n\n")}
 ` : "";
+  const rejected = learn.rejected?.length ? `
+# POSTS HE DID NOT RECOMMEND ON THIS CHANNEL (avoid what made them weak)
+${learn.rejected.map((t, i) => `## ${i + 1}\n${t}`).join("\n\n")}
+` : "";
   const user = `CHANNEL: ${p.label} · language ${p.language.toUpperCase()} · ${p.id === "linkedin" ? "English part 380–750 characters, Russian part about the same" : `target ${p.targetChars[0]}–${p.targetChars[1]} characters · hard limit ${p.maxChars - SIGNATURE_ROOM} (the credit line is added after)`}
 
 ${p.brief}
-${edits}${published}
+${edits}${published}${rejected}
 # YOUR ARTICLE (${src.editor}, section ${src.section}, edition ${src.editionDate}; original language Russian)
 Headline: ${src.headline}
 Dek: ${src.dek ?? ""}
@@ -184,7 +186,7 @@ export function checkPost(p: ChannelProfile, text: string, src: DraftSource): st
   if (/prepared by|#mindersNews/i.test(t)) errors.push("do not write the credit line; it is added automatically");
   if (/^[ \t]*(?:[-–—•*]|\d+[.)])[ \t]+\S/m.test(t)) errors.push("no bullet or numbered lists — write short paragraphs");
   const grin = (t.match(/😁/g) ?? []).length;
-  const maxGrin = p.id === "linkedin" ? 0 : 1;
+  const maxGrin = 0;
   if (grin > maxGrin) errors.push(`😁 used ${grin} times; limit for ${p.label} is ${maxGrin}`);
   const other = t.replace(/😁/g, "").match(/\p{Extended_Pictographic}/gu);
   if (other) errors.push(`only 😁 is allowed, found ${[...new Set(other)].join(" ")}`);
