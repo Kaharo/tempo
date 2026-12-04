@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { createPost } from "@/lib/aimos/adapt";
+import { notRecommend, recommend } from "@/lib/publish";
 import { CHANNELS, type Channel } from "@/lib/aimos/channels";
 
 /** Asks the article's editor for a (new) post for one channel. */
@@ -49,4 +50,16 @@ export async function setDraftStatus(form: FormData) {
   if (to === "published" && d.status === "approved") await db.update(schema.publicationDrafts).set({ status: "published", updatedAt: new Date() }).where(eq(schema.publicationDrafts.id, id));
   if (to === "archived") await db.update(schema.publicationDrafts).set({ status: "archived", updatedAt: new Date() }).where(eq(schema.publicationDrafts.id, id));
   revalidatePath("/publications"); revalidatePath("/aimos");
+}
+
+/** 👍 — the owner's only decision: approve and publish (or queue until the channel is connected). */
+export async function recommendPost(form: FormData) {
+  await recommend(String(form.get("id")));
+  revalidatePath("/publications"); revalidatePath("/aimos"); revalidatePath("/");
+}
+
+/** 👎 — reject; the post becomes a negative example for the writers. */
+export async function notRecommendPost(form: FormData) {
+  await notRecommend(String(form.get("id")));
+  revalidatePath("/publications"); revalidatePath("/aimos"); revalidatePath("/");
 }

@@ -36,4 +36,33 @@ Google бережёт токены, а я — своё внимание. 😁
 Иногда цифровизация выглядит примерно так: распечатал документ, подписал, поставил печать, отсканировал и загрузил обратно в систему.
 Всё! Документ стал электронным. 😁
 …
-Источники: ООН · Правительство РК`;
+Источники: ООН · Правительство РК
+
+[A-005, LinkedIn news of the day — EN then RU, his final edit, 30 Nov 2026]
+A million AI satellites approved. What's the cost?
+
+The US Federal Communications Commission (FCC), the regulator that licenses satellites and spectrum, just approved SpaceX putting up to a million satellites with AI chips into orbit.
+
+It's the first licence for data centres in space. Ars Technica estimates it would grow the number of active satellites about 50 times.
+
+The pitch makes sense: on the ground, a data centre needs water, land, a grid connection and years of approvals. In orbit, vacuum cools and the sun powers.
+
+However! Nobody has disclosed what a teraflop in orbit costs, when it launches, or which chips it uses.
+
+A million satellites approved. Everyone forgot about the price and the space debris.
+
+—
+
+Федеральная комиссия по связи США (FCC) — регулятор, который выдаёт разрешения на спутники и частоты, — разрешила SpaceX вывести на орбиту до миллиона спутников с ИИ-чипами.
+
+Это первое разрешение на дата-центры в космосе. По оценке Ars Technica, активных спутников станет примерно в 50 раз больше.
+
+Идея понятная: на земле дата-центру нужны вода, земля, подключение к сети и годы согласований. На орбите — вакуум для охлаждения и солнце для энергии.
+
+Однако! Никто не раскрыл, сколько стоит терафлопс на орбите, когда запуск и какие чипы.
+
+Миллион спутников одобрен. Все забыли про цену и космический мусор на орбите.
+
+Sources: Al Jazeera · The Verge · TechCrunch · Ars Technica · BBC News
+
+What he changed in A-005 compared with the draft: removed "Not a typo" and all emojis; spelled out the acronym; the turn became "However!" / «Однако!»; the ending names what everyone forgot instead of a joke.`;

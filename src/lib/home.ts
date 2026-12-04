@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, ne, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 
 export const AGENT_KICKER: Record<string, string> = { orbix: "Технологии", apex: "Геополитика", meridian: "Экономика", lexicon: "Наука", archive: "Культура", gaya: "Энергетика и климат" };
@@ -53,5 +53,7 @@ export async function aimosSummary() {
     .from(schema.analyticsObservations).where(eq(schema.analyticsObservations.metric, "impressions")).groupBy(sql`1`).orderBy(desc(sql`1`)).limit(2);
   const reachDelta = reach.length === 2 && reach[1].v ? ((reach[0].v - reach[1].v) / reach[1].v) * 100 : null;
   const channels = await db.select().from(schema.integrations).where(eq(schema.integrations.category, "publishing"));
-  return { published: n("published"), drafts: n("draft", "rejected"), pending: n("in_review"), approved: n("approved", "scheduled"), reachDelta, hasReach: reach.length > 0, channels };
+  // Latest LinkedIn post of the day (bilingual news post written for the lead story).
+  const linkedin = await db.query.publicationDrafts.findFirst({ where: and(eq(schema.publicationDrafts.channel, "linkedin"), ne(schema.publicationDrafts.status, "archived")), orderBy: [desc(schema.publicationDrafts.createdAt)] });
+  return { published: n("published"), drafts: n("draft", "rejected"), pending: n("in_review"), approved: n("approved", "scheduled"), reachDelta, hasReach: reach.length > 0, channels, linkedin };
 }

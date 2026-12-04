@@ -17,7 +17,7 @@ Stack: Next.js 15 (App Router, TS) · Drizzle + PostgreSQL · provider-agnostic 
 - Secrets only via env vars (see .env.example). Never commit `.env*` except `.env.example`.
 - UI follows the approved layout and the minders visual language (docs/DESIGN_SYSTEM.md). Do not invent a design; reuse tokens and components from `src/app/globals.css`.
 - Posts: each editor writes channel posts for its own article in the owner's voice (`src/lib/aimos/`); the owner's edits are stored in `voice_edits` and fed back into the prompt.
-- No external publishing without a recorded approval bound to draft version, channel, language and window.
+- No external publishing without a recorded approval bound to draft version, channel, language and window. The owner's 👍 «Рекомендую» on a post records that approval and publishes via `src/lib/publish/` (X: OAuth 1.0a, Telegram: bot); not-connected channels queue and flush on every cron tick.
 
 ## Commands
 ```bash

@@ -159,6 +159,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               <div><div className="stat">{aimos.drafts}</div><div className="stat-l">{plural(aimos.drafts, "черновик", "черновика", "черновиков")}</div></div>
               <div><div className="stat">{aimos.pending}</div><div className="stat-l">ждёт решения</div></div>
             </div>
+            {aimos.linkedin && <Link href={`/publications#d-${aimos.linkedin.id}`} className="line strong"><span>Пост дня для LinkedIn: {aimos.linkedin.body.split("\n")[0].slice(0, 60)}</span><ArrowRight size={16} strokeWidth={1.75} /></Link>}
             {bAimos && <Link href="/briefings#aimos-digest" className="line"><span>Подборка от {dm(bAimos.date)}</span><span className="val"><b>{bAimos.items.length}</b> {plural(bAimos.items.length, "новость", "новости", "новостей")} <ArrowRight size={14} strokeWidth={1.75} /></span></Link>}
             <Link href="/aimos" className="line"><span>Охват</span><span className="val">{aimos.reachDelta == null ? <span className="muted">нет данных</span> : <><b>{fmtPct(aimos.reachDelta)}</b> за неделю</>} <ArrowRight size={14} strokeWidth={1.75} /></span></Link>
             <Link href="/publications" className="line strong"><span>Согласовать публикацию</span><ArrowRight size={16} strokeWidth={1.75} /></Link>
