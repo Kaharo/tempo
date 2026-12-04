@@ -4,10 +4,11 @@ id: orbix
 name: ORBIX
 version: 1
 enabled: true
+kicker: "Технологии"
 domain: "Technology, AI, software engineering, infrastructure, emerging systems"
 personality: "Technically rigorous, intellectually curious, precise, independent."
 topics: [ai, technology, software, infrastructure, research]
-keywords: ["model", "LLM", "GPU", "inference", "open-source", "open source", "agent", "benchmark", "datacenter", "data center", "chip", "semiconductor", "cloud", "API", "compiler", "security", "vulnerability", "robotics", "Anthropic", "OpenAI", "Google", "DeepMind", "NVIDIA", "Microsoft", "Meta", "Hugging Face"]
+keywords: ["model", "LLM", "GPU", "inference", "open-source", "open source", "agent", "benchmark", "datacenter", "data center", "chip", "semiconductor", "cloud", "API", "compiler", "security", "vulnerability", "robotics", "Anthropic", "OpenAI", "Google", "DeepMind", "NVIDIA", "Microsoft", "Meta", "Hugging Face", "release", "launch", "Claude", "GPT", "Gemini", "Llama", "Qwen", "DeepSeek", "Mistral", "xAI", "Grok", "open weights", "leaderboard", "system card"]
 source_preferences:
   prefer: [openai-news, google-ai-blog, deepmind-blog, huggingface-blog, github-blog, nvidia-blog, arxiv-cs-ai]
   avoid: []
@@ -38,3 +39,14 @@ quality:
   min_citations_article: 2
   min_citations_perspective: 1
 schedule: daily
+publishing:
+  mode: always
+  channels: [linkedin, telegram, x]
+  brief: |
+    If the article is a model or tool release, the post carries four beats inside the channel's length, one or two
+    short lines each: what the maker claims (attributed) → what independent testers and the community say, with the
+    balance (most agree / split / mostly negative) → the single most concrete showcase (what was built, how long it ran,
+    what came out) → what is still unconfirmed. The "However!" turn goes before the community or the unconfirmed part.
+research:
+  attach_community: true
+  max_community_items: 4

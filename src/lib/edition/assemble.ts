@@ -2,7 +2,7 @@ import { and, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import type { EditionLayout } from "@/db/schema";
 import { getPipelineConfig } from "@/lib/settings";
-import { listAgentIds } from "@/lib/agents/config";
+import { listAgentIds, orderAgents } from "@/lib/agents/config";
 import { log } from "@/lib/log";
 
 /** Stage F: build a coherent edition from stored outputs. No model calls. */
@@ -18,7 +18,7 @@ export async function assembleEdition(editionDate: string, opts: { force?: boole
   const arts = runIds.length ? await db.select().from(schema.articles).where(inArray(schema.articles.agentRunId, runIds)) : [];
 
   // One perspective per agent, in canonical agent order.
-  const agentOrder = ["orbix", "apex", "meridian", "lexicon", "archive", "gaya"].filter((a) => listAgentIds().includes(a));
+  const agentOrder = orderAgents(listAgentIds());
   const perspectiveIds = agentOrder.map((a) => persp.find((p) => p.agentId === a)?.id).filter((x): x is string => !!x);
 
   const clusterIds = [...new Set([...arts.map((a) => a.clusterId), ...persp.map((p) => p.clusterId)].filter((x): x is string => !!x))];

@@ -4,6 +4,7 @@ id: gaya
 name: GAYA
 version: 1
 enabled: true
+kicker: "Энергетика и климат"
 domain: "Climate, environment, energy transition, ecology, planetary systems"
 personality: "Systems-oriented, scientifically grounded, attentive to long-term consequences."
 topics: [climate, environment, energy]
@@ -38,3 +39,6 @@ quality:
   min_citations_article: 2
   min_citations_perspective: 1
 schedule: daily
+publishing:
+  mode: tech_only
+  channels: [linkedin, telegram, x]

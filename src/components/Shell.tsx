@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, House, ChartNoAxesColumn, Globe, Layers, TrendingUp, Lightbulb, File, Calendar, Wallet, Box, Search, Bell, CircleUserRound } from "lucide-react";
+import { Menu, House, ChartNoAxesColumn, Globe, Layers, TrendingUp, Lightbulb, File, Calendar, Wallet, Box, Bot, Search, Bell, CircleUserRound } from "lucide-react";
 
 type NavState = "auto" | "open" | "closed";
 const PRIMARY = [
@@ -18,7 +18,7 @@ const PERSONAL = [
   { href: "/calendar", label: "Календарь", Icon: Calendar },
   { href: "/finance", label: "Финансы", Icon: Wallet },
 ];
-const ENGINE = [{ href: "/aimos", label: "AIMos", Icon: Box }];
+const ENGINE = [{ href: "/aimos", label: "AIMos", Icon: Box }, { href: "/agents", label: "Редакторы", Icon: Bot }];
 const FOOT = [
   { href: "/search", label: "Поиск", Icon: Search },
   { href: "/status", label: "Уведомления", Icon: Bell },

@@ -29,7 +29,7 @@ async function execute(stage: Stage, editionDate: string, force: boolean, jobRun
     case "agents": {
       const budget = Number(process.env.TEMPO_DAILY_BUDGET_USD ?? 3);
       const results: AgentRunResult[] = [];
-      // All six in parallel: reasoning models take a minute or more each and the stage must fit a serverless time limit.
+      // All editors in parallel: reasoning models take a minute or more each and the stage must fit a serverless time limit.
       const queue = [...listAgentIds()];
       await Promise.all(Array.from({ length: 6 }, async () => {
         for (let id = queue.shift(); id; id = queue.shift()) {

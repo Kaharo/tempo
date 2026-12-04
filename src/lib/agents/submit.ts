@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
-import { listAgentIds, loadAgent } from "./config";
+import { listAgentIds, loadAgent, refreshAgentOverrides } from "./config";
 import { AgentOutput, validateOutput } from "./output";
 import { buildPack, persistOutput } from "./run";
 import { syncAgents } from "./sync";
@@ -20,6 +20,7 @@ export async function submitPerspective(p: PerspectiveInput, date: string): Prom
   const dup = await db.query.perspectives.findFirst({ where: and(eq(schema.perspectives.agentId, p.agent), eq(schema.perspectives.editionDate, date), eq(schema.perspectives.headline, p.headline.trim())) });
   if (dup) return { ok: true, warnings: [], duplicate: true };
   const cfg = await getPipelineConfig();
+  await refreshAgentOverrides();
   const agent = loadAgent(p.agent);
   const pack = await buildPack(agent, date, cfg.ranking.max_clusters_per_agent);
   if (!pack.sources.length) return { ok: false, status: 409, errors: ["no routed stories for this agent today"] };

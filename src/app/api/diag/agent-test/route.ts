@@ -2,7 +2,7 @@ import { NextResponse, after } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { safeEqual } from "@/lib/auth/session";
-import { listAgentIds, loadAgent } from "@/lib/agents/config";
+import { listAgentIds, loadAgent, refreshAgentOverrides } from "@/lib/agents/config";
 import { AgentOutput, extractJson, validateOutput } from "@/lib/agents/output";
 import { buildPack, systemPromptFor } from "@/lib/agents/run";
 import { estimateCost, resolveModel } from "@/lib/ai/registry";
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
 
 async function dryRun(agentId: string): Promise<Record<string, unknown>> {
   const cfg = await getPipelineConfig();
-  const agent = loadAgent(agentId);
+  const agent = (await refreshAgentOverrides(), loadAgent(agentId));
   const pack = await buildPack(agent, localDate(process.env.TEMPO_TIMEZONE ?? cfg.timezone), cfg.ranking.max_clusters_per_agent);
   const { provider, model } = resolveModel(agent.config.model.provider, agent.config.model.name);
   const a = provider.available();

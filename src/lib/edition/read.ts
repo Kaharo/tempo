@@ -1,3 +1,4 @@
+import { AGENT_ORDER } from "@/lib/agents/config";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 
@@ -20,7 +21,7 @@ export async function getEdition(opts: { date?: string } = {}) {
   const agents = await db.select().from(schema.agents);
   const integrations = await db.select().from(schema.integrations);
   const byId = <T extends { id: string }>(xs: T[], id: string) => xs.find((x) => x.id === id);
-  const order = ["orbix", "apex", "meridian", "lexicon", "archive", "gaya"];
+  const order = AGENT_ORDER;
   return {
     edition: { id: ed.id, date: ed.editionDate, version: ed.version, status: ed.status, mode: ed.generationMode, publishedAt: ed.publishedAt, completeness: ed.completeness, notes: L.notes },
     lead: L.leadArticleId ? { ...byId(arts, L.leadArticleId)!, run: runs.find((r) => r.id === byId(arts, L.leadArticleId!)?.agentRunId) } : null,

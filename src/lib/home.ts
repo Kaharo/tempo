@@ -1,7 +1,7 @@
 import { and, ne, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 
-export const AGENT_KICKER: Record<string, string> = { orbix: "Технологии", apex: "Геополитика", meridian: "Экономика", lexicon: "Наука", archive: "Культура", gaya: "Энергетика и климат" };
+export const AGENT_KICKER: Record<string, string> = { orbix: "Технологии", glitch: "Курьёзы", apex: "Геополитика", meridian: "Экономика", lexicon: "Наука", archive: "Культура", gaya: "Энергетика и климат" };
 export const VERIFY_LABEL: Record<string, string> = { corroborated: "подтверждено несколькими источниками", single_source: "один первоисточник", unverified: "один вторичный источник", conflicting: "источники расходятся", rejected: "отклонено" };
 export const readMinutes = (blocks: { text: string }[]) => Math.max(1, Math.round(blocks.reduce((s, b) => s + b.text.split(/\s+/).length, 0) / 180));
 export function plural(n: number, one: string, few: string, many: string) {

@@ -4,6 +4,7 @@ id: lexicon
 name: LEXICON
 version: 1
 enabled: true
+kicker: "Наука"
 domain: "Scientific research, discoveries, scientific methods, emerging technologies"
 personality: "Intellectually curious, precise, careful about scientific uncertainty."
 topics: [science, research, space]
@@ -38,3 +39,6 @@ quality:
   min_citations_article: 2
   min_citations_perspective: 1
 schedule: daily
+publishing:
+  mode: tech_only
+  channels: [linkedin, telegram, x]

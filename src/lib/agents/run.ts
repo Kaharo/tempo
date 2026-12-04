@@ -33,21 +33,64 @@ export async function buildPack(agent: LoadedAgent, editionDate: string, maxClus
   const prefer = new Set(agent.config.source_preferences.prefer);
   const avoid = new Set(agent.config.source_preferences.avoid);
 
+  // Community reactions (HN, independent testers, newsletters) usually land in other clusters; attach those
+  // that name the same model or product, so the editor can report the maker's claim next to the reception.
+  const research = agent.config.research;
+  const community = research.attach_community && research.max_community_items > 0
+    ? await db.select({ i: schema.sourceItems, p: schema.sourceProviders })
+      .from(schema.sourceItems).innerJoin(schema.sourceProviders, eq(schema.sourceItems.providerId, schema.sourceProviders.id))
+      .where(and(dsql`${schema.sourceProviders.topics} ? 'community'`, gte(schema.sourceItems.retrievedAt, since)))
+      .orderBy(desc(schema.sourceItems.publishedAt)).limit(400)
+    : [];
+  const usedItems = new Set<string>();
+
   const sources: PackSource[] = [];
   const blocks: string[] = [];
+  const line = (r: (typeof items)[number], clusterId: string, tag = "") => {
+    const n = sources.length + 1;
+    usedItems.add(r.i.id);
+    sources.push({ n, sourceItemId: r.i.id, clusterId, url: r.i.url, title: r.i.title, publisher: r.p.name, publishedAt: r.i.publishedAt?.toISOString() ?? null, summary: r.i.summary });
+    return `[${n}] ${r.p.name} (tier ${r.p.tier}${tag}) — published ${r.i.publishedAt?.toISOString() ?? "date unknown"}\n    Title: ${r.i.title}\n    URL: ${r.i.url}\n    Excerpt: ${(r.i.summary ?? "(no excerpt)").slice(0, 1500)}`;
+  };
   for (const c of routed) {
     const its = items.filter((r) => r.i.clusterId === c.id && !avoid.has(r.p.id))
       .sort((a, b) => Number(prefer.has(b.p.id)) - Number(prefer.has(a.p.id)) || a.p.tier - b.p.tier)
       .slice(0, 5);
-    const lines = its.map((r) => {
-      const n = sources.length + 1;
-      sources.push({ n, sourceItemId: r.i.id, clusterId: c.id, url: r.i.url, title: r.i.title, publisher: r.p.name, publishedAt: r.i.publishedAt?.toISOString() ?? null, summary: r.i.summary });
-      return `[${n}] ${r.p.name} (tier ${r.p.tier}) — published ${r.i.publishedAt?.toISOString() ?? "date unknown"}\n    Title: ${r.i.title}\n    URL: ${r.i.url}\n    Excerpt: ${(r.i.summary ?? "(no excerpt)").slice(0, 1500)}`;
-    });
-    blocks.push(`## STORY ${c.id}\nscore: ${c.score} · verification: ${c.verification} · sources: ${c.distinctProviders}\nnotes: ${c.verificationNotes.join("; ") || "none"}\n${lines.join("\n")}`);
+    const lines = its.map((r) => line(r, c.id, r.p.topics.includes("community") ? " · community" : ""));
+    const names = productNames([c.label, ...its.map((r) => r.i.title)].join(" "));
+    const related = names.length
+      ? community.filter((r) => r.i.clusterId !== c.id && !usedItems.has(r.i.id) && !avoid.has(r.p.id) && mentionsAny(`${r.i.title} ${r.i.summary ?? ""}`, names)).slice(0, research.max_community_items)
+      : [];
+    const relLines = related.map((r) => line(r, c.id, " · community"));
+    blocks.push(`## STORY ${c.id}\nscore: ${c.score} · verification: ${c.verification} · sources: ${c.distinctProviders}\nnotes: ${c.verificationNotes.join("; ") || "none"}\n${lines.join("\n")}` +
+      (relLines.length ? `\n### Community reception (other publications that mention ${names.slice(0, 3).join(", ")})\n${relLines.join("\n")}` : ""));
   }
   const text = `EDITION DATE: ${editionDate} (timezone Asia/Almaty)\nARTICLE THRESHOLD: score ≥ ${agent.config.output.write_article_when_score_at_least}\nPERSPECTIVE LENGTH: ${agent.config.output.perspective_words.join("–")} words · ARTICLE LENGTH: ${agent.config.output.article_words.join("–")} words · LANGUAGE: ${agent.config.output.language}\n\n# SOURCE PACK\n\n${blocks.join("\n\n")}`;
   return { text, sources, clusterIds: routed.map((c) => c.id) };
+}
+
+const STOP = new Set(["The", "This", "How", "Why", "What", "New", "And", "For", "With", "From", "Show", "Ask", "Launch", "Introducing", "Today", "Our", "Its", "Is", "In", "On", "Of", "To", "A", "An",
+  "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Day", "Part", "Series", "Top", "Over", "Under", "Episode", "Podcast", "Roundup", "Version"]);
+/**
+ * Model/product names in a headline: tokens with a version number ("GPT-5.5", "Gemini 3", "Opus 5.5", "Qwen3.7")
+ * or known lab/model families. Used to find community reactions to the same release.
+ */
+export function productNames(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\b([A-Z][A-Za-z]+)[- ]?(\d+(?:\.\d+)?[A-Za-z]?)\b/g)) if (!STOP.has(m[1])) out.add(`${m[1]} ${m[2]}`);
+  // With a versioned name, a bare family ("Claude") would attach every post about that family: keep only versions.
+  if (out.size) return [...out].slice(0, 6);
+  for (const m of text.matchAll(/\b(Claude|GPT|Gemini|Llama|Qwen|DeepSeek|Mistral|Grok|Opus|Sonnet|Haiku|Codex|Kimi|GLM|Gemma|Phi|Sora|Veo|Midjourney)\b/g)) out.add(m[1]);
+  return [...out].slice(0, 6);
+}
+/** Matches "GPT-5.5", "GPT 5.5" and "GPT5.5" alike; bare family names match as whole words. */
+export function mentionsAny(text: string, names: string[]): boolean {
+  return names.some((n) => {
+    const [fam, ver] = n.split(" ");
+    const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // A bare family name alone is too loose for long names lists; require the version when there is one.
+    return new RegExp(ver ? `\\b${esc(fam)}[- ]?${esc(ver)}\\b` : `\\b${esc(fam)}\\b`, "i").test(text);
+  });
 }
 
 export function systemPromptFor(a: LoadedAgent) {

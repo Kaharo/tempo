@@ -5,6 +5,7 @@ import { estimateCost, resolveModel } from "@/lib/ai/registry";
 import { extractJson } from "@/lib/agents/output";
 import { log } from "@/lib/log";
 import { AGENT_KICKER } from "@/lib/home";
+import { AGENT_ORDER, listAgentIds, loadAgent, refreshAgentOverrides, type AgentConfig } from "@/lib/agents/config";
 import { CHANNELS, PROFILES, assembleLinkedIn, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type LinkedInParts, type Learning } from "./channels";
 
 export type Generation = {
@@ -31,8 +32,10 @@ const stripSignature = (t: string) => t.replace(/\n*prepared by [A-Z]+[^\n]*$/i,
 export async function articleSource(articleId: string): Promise<(DraftSource & { agentId: string }) | null> {
   const a = await db.query.articles.findFirst({ where: eq(schema.articles.id, articleId) });
   if (!a) return null;
+  await refreshAgentOverrides();
+  const brief = listAgentIds().includes(a.agentId) ? loadAgent(a.agentId).config.publishing.brief : "";
   return {
-    agentId: a.agentId,
+    agentId: a.agentId, editorBrief: brief || undefined,
     headline: a.headline, dek: a.dek, body: a.body.map((b) => b.text), facts: a.facts, interpretation: a.interpretation, uncertainties: a.uncertainties,
     citations: a.citations.map((c) => ({ ref: c.ref, publisher: c.publisher, title: c.title, url: c.url, publishedAt: c.publishedAt })),
     editor: a.agentId.toUpperCase(), section: AGENT_KICKER[a.agentId] ?? a.section, editionDate: a.editionDate,
@@ -126,15 +129,27 @@ export async function createPost(articleId: string, channel: Channel, auto: bool
  * Idempotent: an article/channel pair that already has a draft is skipped, so a retry continues where it stopped.
  */
 export async function writeEditionPosts(editionDate: string, opts: { jobRunId?: string; concurrency?: number } = {}) {
-  const arts = await db.select({ id: schema.articles.id, agentId: schema.articles.agentId }).from(schema.articles).where(eq(schema.articles.editionDate, editionDate));
-  // LinkedIn gets one post a day — the edition's lead story; Telegram and X get every article.
+  const all = await db.select({ id: schema.articles.id, agentId: schema.articles.agentId, headline: schema.articles.headline, dek: schema.articles.dek, body: schema.articles.body, topics: schema.storyClusters.topics })
+    .from(schema.articles).leftJoin(schema.storyClusters, eq(schema.articles.clusterId, schema.storyClusters.id))
+    .where(eq(schema.articles.editionDate, editionDate));
+  // Owner's rule: technology gets published; geopolitics, climate, culture etc. are for reading unless the story is about technology.
+  await refreshAgentOverrides();
+  const known = new Set(listAgentIds());
+  const cfgs = new Map<string, AgentConfig>();
+  const cfgOf = (id: string) => { if (!cfgs.has(id) && known.has(id)) cfgs.set(id, loadAgent(id).config); return cfgs.get(id); };
+  const arts = all.map((a) => ({ ...a, channels: postChannels(cfgOf(a.agentId), { topics: a.topics ?? [], text: [a.headline, a.dek ?? "", ...a.body.map((b) => b.text)].join(" ") }) }))
+    .filter((a) => a.channels.length);
+  if (!arts.length) return { articles: 0, created: 0, skipped: 0, templates: 0, costUsd: 0, readingOnly: all.length };
+  // LinkedIn gets one post a day: the edition's lead story if it may go to LinkedIn, otherwise the first such article
+  // in editor order (ORBIX first), so the daily LinkedIn post is always about technology.
   const ed = await db.query.editions.findFirst({ where: eq(schema.editions.editionDate, editionDate), orderBy: [desc(schema.editions.isCurrent), desc(schema.editions.version)] });
-  const leadId = ed?.leadArticleId && arts.some((a) => a.id === ed.leadArticleId) ? ed.leadArticleId : arts[0]?.id;
-  if (!arts.length) return { articles: 0, created: 0, skipped: 0, templates: 0, costUsd: 0 };
+  const forLinkedIn = arts.filter((a) => a.channels.includes("linkedin"));
+  const rank = (id: string) => AGENT_ORDER.indexOf(id) + 1 || 99;
+  const leadId = forLinkedIn.find((a) => a.id === ed?.leadArticleId)?.id ?? [...forLinkedIn].sort((a, b) => rank(a.agentId) - rank(b.agentId))[0]?.id;
   const existing = await db.select({ a: schema.publicationDrafts.originArticleId, c: schema.publicationDrafts.channel }).from(schema.publicationDrafts)
     .where(inArray(schema.publicationDrafts.originArticleId, arts.map((a) => a.id)));
   const have = new Set(existing.map((e) => `${e.a}:${e.c}`));
-  const jobs = arts.flatMap((a) => CHANNELS.filter((c) => c !== "linkedin" || a.id === leadId).map((c) => ({ articleId: a.id, channel: c })))
+  const jobs = arts.flatMap((a) => a.channels.filter((c) => c !== "linkedin" || a.id === leadId).map((c) => ({ articleId: a.id, channel: c })))
     .filter((j) => !have.has(`${j.articleId}:${j.channel}`));
   let created = 0; let templates = 0; let cost = 0; const failed: string[] = [];
   const queue = [...jobs];
@@ -147,5 +162,26 @@ export async function writeEditionPosts(editionDate: string, opts: { jobRunId?: 
     }
   }));
   if (failed.length) await log("warn", "posts", `${failed.length} posts failed`, { failed }, opts.jobRunId);
-  return { articles: arts.length, created, skipped: have.size, templates, failed: failed.length, costUsd: cost };
+  return { articles: arts.length, readingOnly: all.length - arts.length, created, skipped: have.size, templates, failed: failed.length, costUsd: cost };
+}
+
+const TECH_TOPICS = new Set(["ai", "technology", "software", "infrastructure", "incidents"]);
+const TECH_TERMS = [
+  "AI", "artificial intelligence", "machine learning", "LLM", "chip", "semiconductor", "data cent", "datacent", "GPU", "software", "robot",
+  "satellite", "algorithm", "cloud", "cyber", "automation", "digital", "quantum comput",
+  "ИИ", "искусственн", "нейросет", "машинн", "чип", "полупроводник", "дата-центр", "ЦОД", "алгоритм", "робот", "спутник", "цифров",
+  "автоматизац", "облачн", "кибер", "программн", "квантов",
+];
+/** Is the article about technology or its impact? Story topics first, then at least two distinct technology terms in the text. */
+export function isTechRelated(a: { topics: string[]; text: string }): boolean {
+  if (a.topics.some((t) => TECH_TOPICS.has(t))) return true;
+  const hits = TECH_TERMS.filter((t) => (/^\p{Lu}+$/u.test(t) ? new RegExp(`(^|[^\\p{L}])${t}([^\\p{L}]|$)`, "u") : new RegExp(t, "i")).test(a.text));
+  return hits.length >= 2;
+}
+/** Channels this editor writes posts for, given its publishing mode. Unknown editor → all channels (legacy behaviour). */
+export function postChannels(cfg: Pick<AgentConfig, "publishing"> | undefined, a: { topics: string[]; text: string }): Channel[] {
+  if (!cfg) return [...CHANNELS];
+  const { mode, channels } = cfg.publishing;
+  if (mode === "never" || (mode === "tech_only" && !isTechRelated(a))) return [];
+  return CHANNELS.filter((c) => channels.includes(c));
 }

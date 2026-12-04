@@ -21,6 +21,18 @@ sources:
   - { id: techcrunch, name: TechCrunch, kind: rss, url: "https://techcrunch.com/feed/", homepage: "https://techcrunch.com", tier: 2, topics: [technology, ai] }
   - { id: the-verge, name: The Verge, kind: rss, url: "https://www.theverge.com/rss/index.xml", homepage: "https://www.theverge.com", tier: 2, topics: [technology] }
 
+  # ---- Community reception of models (ORBIX attaches these to release stories) ----
+  # Tagged `community`: not routed on their own by topic; ORBIX and GLITCH attach items that mention the same model.
+  # Checked 04.12.2026: feeds open and valid. Reddit (r/LocalLLaMA), The Register and The Decoder are closed by robots.txt.
+  - { id: hn-frontpage, name: Hacker News (front page, 150+ points), kind: rss, url: "https://hnrss.org/frontpage?points=150", homepage: "https://news.ycombinator.com", tier: 3, topics: [community] }
+  - { id: simon-willison, name: Simon Willison, kind: atom, url: "https://simonwillison.net/atom/everything/", homepage: "https://simonwillison.net", tier: 2, topics: [ai, community] }
+  - { id: zvi, name: Don't Worry About the Vase (Zvi Mowshowitz), kind: rss, url: "https://thezvi.substack.com/feed", homepage: "https://thezvi.substack.com", tier: 3, topics: [ai, community] }
+  - { id: interconnects, name: Interconnects (Nathan Lambert), kind: rss, url: "https://www.interconnects.ai/feed", homepage: "https://www.interconnects.ai", tier: 2, topics: [ai, research, community] }
+
+  # ---- AI incidents (GLITCH) ----
+  - { id: ai-incident-db, name: AI Incident Database, kind: rss, url: "https://incidentdatabase.ai/rss.xml", homepage: "https://incidentdatabase.ai", tier: 2, topics: [incidents] }
+  - { id: 404media, name: 404 Media, kind: rss, url: "https://www.404media.co/rss/", homepage: "https://www.404media.co", tier: 2, topics: [technology, incidents] }
+
   # ---- Geopolitics / regulation (APEX) ----
   - { id: un-news, name: UN News, kind: rss, url: "https://news.un.org/feed/subscribe/en/news/all/rss.xml", homepage: "https://news.un.org", tier: 1, topics: [geopolitics, world] }
   - { id: bbc-world, name: BBC News — World, kind: rss, url: "https://feeds.bbci.co.uk/news/world/rss.xml", homepage: "https://www.bbc.com/news/world", tier: 2, topics: [world, geopolitics] }

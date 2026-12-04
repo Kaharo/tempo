@@ -80,10 +80,10 @@ describe("dedup / verification / routing", () => {
 });
 
 describe("agent configs & QA gate", () => {
-  it("loads all six agents with valid, independent configs", () => {
+  it("loads all seven agents with valid, independent configs", () => {
     const ids = loadAllAgents().map((a) => a.config.id).sort();
-    expect(ids).toEqual(["apex", "archive", "gaya", "lexicon", "meridian", "orbix"]);
-    expect(new Set(loadAllAgents().map((a) => a.contentHash)).size).toBe(6);
+    expect(ids).toEqual(["apex", "archive", "gaya", "glitch", "lexicon", "meridian", "orbix"]);
+    expect(new Set(loadAllAgents().map((a) => a.contentHash)).size).toBe(7);
   });
   const cfg = loadAgent("orbix").config;
   const body = Array(80).fill("слово").join(" ");
