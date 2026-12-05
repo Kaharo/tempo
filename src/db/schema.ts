@@ -85,6 +85,14 @@ export const agentConfigs = pgTable("agent_configs", {
   createdAt: created(),
 }, (t) => [primaryKey({ columns: [t.agentId, t.version] }), uniqueIndex("agent_cfg_hash").on(t.agentId, t.contentHash)]);
 
+/** Owner's edits to an agent made on the site (/agents). Merged over agents/<id>/ files; each change yields a new agent_configs version. */
+export const agentOverrides = pgTable("agent_overrides", {
+  agentId: text("agent_id").primaryKey(),
+  patch: jsonb("patch").$type<Record<string, unknown>>().notNull().default({}),
+  systemPrompt: text("system_prompt"),
+  updatedAt: updated(),
+});
+
 // ---------- sources ----------
 export const sourceProviders = pgTable("source_providers", {
   id: text("id").primaryKey(),

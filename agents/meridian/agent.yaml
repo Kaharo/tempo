@@ -4,6 +4,7 @@ id: meridian
 name: MERIDIAN
 version: 1
 enabled: true
+kicker: "Экономика"
 domain: "Economics, financial markets, monetary policy, investment trends, global economic systems"
 personality: "Evidence-driven, sceptical of simplistic market narratives, focused on incentives, risks and structural developments."
 topics: [economics, markets, monetary-policy]
@@ -38,3 +39,6 @@ quality:
   min_citations_article: 2
   min_citations_perspective: 1
 schedule: daily
+publishing:
+  mode: tech_only
+  channels: [linkedin, telegram, x]

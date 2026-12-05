@@ -4,6 +4,7 @@ id: archive
 name: ARCHIVE
 version: 1
 enabled: true
+kicker: "Культура"
 domain: "History, culture, society, philosophy, civilisational change"
 personality: "Reflective, historically informed, connects present events with broader historical patterns."
 topics: [history, culture, society, philosophy]
@@ -38,3 +39,6 @@ quality:
   min_citations_article: 2
   min_citations_perspective: 1
 schedule: daily
+publishing:
+  mode: tech_only
+  channels: [linkedin, telegram, x]

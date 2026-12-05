@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { getPipelineConfig } from "@/lib/settings";
-import { loadAllAgents } from "@/lib/agents/config";
+import { listAgentIds, loadAgent, orderAgents, refreshAgentOverrides } from "@/lib/agents/config";
 import { getProvider } from "@/lib/ai/registry";
-import { Integrations, PageHead, fmtDate } from "@/components/ui";
+import { Integrations, Link, PageHead, fmtDate } from "@/components/ui";
 import { savePreferences, saveSchedule } from "./actions";
 export const dynamic = "force-dynamic";
 const STAGE: Record<string, string> = { collect: "Сбор источников", process: "Дедупликация и проверка", agents: "Редакторы", assemble: "Сборка выпуска", publish: "Публикация", posts: "Посты редакторов" };
@@ -13,7 +13,8 @@ export default async function Settings() {
   const cfg = await getPipelineConfig();
   const user = await db.query.users.findFirst();
   const prefs = user ? await db.query.preferences.findFirst({ where: eq(schema.preferences.userId, user.id) }) : null;
-  const agents = loadAllAgents();
+  await refreshAgentOverrides();
+  const agents = orderAgents(listAgentIds()).map(loadAgent);
   const versions = await db.select().from(schema.agents);
   const sources = await db.select().from(schema.sourceProviders);
   const inp = { height: 44, font: "inherit", border: "1px solid var(--rule)", borderRadius: 14, padding: "0 12px", background: "var(--card)", width: "100%" } as const;
@@ -47,7 +48,7 @@ export default async function Settings() {
           <tr key={a.config.id}><td><b>{a.config.name}</b></td><td>{a.config.domain}</td><td>{a.config.model.provider} · {a.config.model.name}<br /><span className="cap">t={a.config.model.temperature} · до {a.config.model.max_tokens} токенов</span></td>
             <td>v{versions.find((v) => v.id === a.config.id)?.activeConfigVersion ?? "—"}</td><td>{!a.config.enabled ? "выключен" : av.ok ? "готов" : `нет доступа: ${av.reason}`}</td></tr>); })}
       </tbody></table></div>
-      <p className="fine">Личность, модель и правила каждого редактора лежат в папке agents/ репозитория; любое изменение создаёт новую версию.</p>
+      <p className="fine">Личность, темы и правила публикации каждого редактора правятся на странице <Link href="/agents">«Редакторы»</Link>; любое изменение создаёт новую версию.</p>
 
       <h2>Подключения</h2><Integrations categories={["calendar", "projects", "finance", "publishing"]} />
 

@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
-import { loadAllAgents } from "./config";
+import { loadAllAgents, refreshAgentOverrides } from "./config";
 
 /**
  * Registers each agent and records an immutable config version whenever the
@@ -8,6 +8,7 @@ import { loadAllAgents } from "./config";
  * version they used, so every output is traceable to exact instructions.
  */
 export async function syncAgents() {
+  await refreshAgentOverrides();
   const out: { id: string; version: number; changed: boolean }[] = [];
   for (const a of loadAllAgents()) {
     const c = a.config;

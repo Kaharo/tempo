@@ -68,14 +68,14 @@ export const BANNED = [
   "становится инструментом", "меняет правила игры", "новая реальность", "это сигнал", "стоит отметить", "важно понимать", "таким образом",
 ];
 
-export type DraftSource = { headline: string; dek: string | null; body: string[]; facts: string[]; interpretation: string[]; uncertainties: string[]; citations: { ref: number; publisher: string; title: string; url: string; publishedAt: string | null }[]; editor: string; section: string; editionDate: string };
+export type DraftSource = { headline: string; dek: string | null; body: string[]; facts: string[]; interpretation: string[]; uncertainties: string[]; citations: { ref: number; publisher: string; title: string; url: string; publishedAt: string | null }[]; editor: string; section: string; editionDate: string; editorBrief?: string };
 
 export type Learning = { edits: { before: string; after: string }[]; published: string[]; rejected?: string[] };
 
 /** Credit line under every post: the N4U[42] editor whose article the post is built on. */
 export const signature = (agentId: string) => `prepared by ${agentId.toUpperCase()} · #mindersNews`;
 /** Room the signature takes (two newlines + the longest editor name). */
-export const SIGNATURE_ROOM = 2 + signature("LEXICON").length;
+export const SIGNATURE_ROOM = 2 + signature("MERIDIAN").length; // longest editor name
 
 export function buildPrompt(p: ChannelProfile, src: DraftSource, learn: Learning = { edits: [], published: [] }) {
   const system = `You are ${src.editor}, an editor of the N4U[42] newsroom at minders News. You write a ready-to-publish post for ONE channel of Kanat (Kana), an AI and digital-transformation practitioner in Astana who runs the minders AI community.
@@ -119,7 +119,7 @@ ${learn.rejected.map((t, i) => `## ${i + 1}\n${t}`).join("\n\n")}
   const user = `CHANNEL: ${p.label} · language ${p.language.toUpperCase()} · ${p.id === "linkedin" ? "English part 380–750 characters, Russian part about the same" : `target ${p.targetChars[0]}–${p.targetChars[1]} characters · hard limit ${p.maxChars - SIGNATURE_ROOM} (the credit line is added after)`}
 
 ${p.brief}
-${edits}${published}${rejected}
+${src.editorBrief ? `\n# ${src.editor}'S OWN FORMAT FOR THIS KIND OF POST (applies on top of the channel shape)\n${src.editorBrief.trim()}\n` : ""}${edits}${published}${rejected}
 # YOUR ARTICLE (${src.editor}, section ${src.section}, edition ${src.editionDate}; original language Russian)
 Headline: ${src.headline}
 Dek: ${src.dek ?? ""}

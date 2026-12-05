@@ -5,7 +5,7 @@
 import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { getPipelineConfig } from "@/lib/settings";
-import { loadAllAgents, type LoadedAgent } from "@/lib/agents/config";
+import { loadAllAgents, refreshAgentOverrides, type LoadedAgent } from "@/lib/agents/config";
 import { log } from "@/lib/log";
 import { jaccard, titleTokens } from "./normalize";
 
@@ -134,6 +134,7 @@ export async function processStories(opts: { jobRunId?: string } = {}) {
   const weights = { ...cfg.ranking.weights, ...(prefRow?.rankingWeights ?? {}) };
   const projects = await db.select().from(schema.projects);
   const projectTerms = projects.flatMap((p) => [p.name, p.slug]).filter(Boolean);
+  await refreshAgentOverrides();
   const agents = loadAllAgents();
 
   // Items already assigned to a cluster that was featured earlier count as "seen".

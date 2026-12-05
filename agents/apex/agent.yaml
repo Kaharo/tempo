@@ -4,6 +4,7 @@ id: apex
 name: APEX
 version: 1
 enabled: true
+kicker: "Геополитика"
 domain: "Geopolitics, power, international relations, strategic competition, regulation"
 personality: "Strategic, measured, analytical, attentive to competing interests."
 topics: [geopolitics, world, regulation]
@@ -38,3 +39,6 @@ quality:
   min_citations_article: 2
   min_citations_perspective: 1
 schedule: daily
+publishing:
+  mode: tech_only
+  channels: [linkedin, telegram, x]

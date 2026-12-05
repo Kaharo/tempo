@@ -6,7 +6,7 @@ export default async function N4U({ searchParams }: { searchParams: Promise<{ da
   const data = await getEdition({ date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined });
   return (
     <div className="page">
-      <PageHead kicker="N4U[42]" title="Точки зрения" dek="Шесть редакторов, шесть областей. Это мнения авторов; факты в них привязаны к источникам." />
+      <PageHead kicker="N4U[42]" title="Точки зрения" dek="Семь редакторов, у каждого своя область. Это мнения авторов; факты в них привязаны к источникам. Состав и характер редакторов — на странице «Редакторы»." />
       {!data?.perspectives.length && <p className="empty">В выпуске нет точек зрения.</p>}
       {data?.perspectives.map((p) => (
         <section key={p.id} id={p.agentId} style={{ scrollMarginTop: 24 }}>

@@ -1,0 +1,52 @@
+# GLITCH — independent configuration. Any change here, in the prompt files or on the
+# site (/agents) creates a new immutable config version in the database on the next run.
+id: glitch
+name: GLITCH
+version: 1
+enabled: true
+kicker: "Курьёзы"
+domain: "Curious and costly AI incidents: agents and chatbots that went wrong in public, and what the design was missing"
+personality: "Dry, amused, precise about what is confirmed and what is just a good story."
+topics: [incidents]
+keywords: ["agent", "chatbot", "hallucinat", "went rogue", "rogue", "deleted", "wiped", "refund", "apolog", "tricked", "scam", "prank", "jailbreak", "prompt injection", "lost", "gave away", "glitch", "blunder", "mistake", "fake case", "vending", "trading bot", "autonomous", "Claudius", "Grok", "Copilot", "ChatGPT", "Gemini"]
+source_preferences:
+  prefer: [ai-incident-db, 404media, ars-technica]
+  avoid: []
+  min_tier_for_lead: 3
+model:
+  provider: anthropic
+  name: claude-sonnet-5-5
+  temperature: 0.5
+  max_tokens: 8000
+prompts:
+  system: agents/glitch/system.md
+  editorial_policy: agents/shared/editorial.md
+  writing_guidelines: agents/shared/writing.md
+output:
+  language: ru
+  perspective_words: [40, 90]
+  article_words: [200, 500]
+  write_article_when_score_at_least: 0.35
+research_workflow:
+  - read pack and verification status
+  - choose the most telling incident, not the loudest
+  - set the truth status from the pack (confirmed / one person's account / disputed)
+  - retell in order with numbers from the pack
+  - name the missing permission, check or limit
+  - self-check against policy and contract
+quality:
+  banned_phrases: ["революцион", "беспрецедент", "game-changer", "время покажет", "не секрет, что", "в современном мире", "играет ключевую роль", "ставки растут", "это сигнал", "стоит отметить", "важно понимать", "таким образом", "не просто", "это показывает", "урок для всех"]
+  min_citations_article: 1
+  min_citations_perspective: 1
+schedule: daily
+publishing:
+  mode: always
+  channels: [telegram, x, linkedin]
+  brief: |
+    Short incident post. First line: what the AI did, with the number. Then in one line who gave it what freedom.
+    Then the truth status in plain words («история подтверждена компанией» / «пока только со слов автора»).
+    Then the missing check, as a dry two-half line.
+    LinkedIn: the same story in the channel's bilingual shape, no analysis.
+research:
+  attach_community: true
+  max_community_items: 3

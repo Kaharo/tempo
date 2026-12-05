@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { safeEqual } from "@/lib/auth/session";
-import { listAgentIds, loadAgent } from "@/lib/agents/config";
+import { listAgentIds, loadAgent, refreshAgentOverrides } from "@/lib/agents/config";
 import { buildPack } from "@/lib/agents/run";
 import { getPipelineConfig } from "@/lib/settings";
 import { localDate } from "@/lib/dates";
@@ -15,6 +15,6 @@ export async function GET(req: Request) {
   if (!listAgentIds().includes(agentId)) return NextResponse.json({ error: `agent must be one of ${listAgentIds().join(", ")}` }, { status: 400 });
   const cfg = await getPipelineConfig();
   const date = localDate(process.env.TEMPO_TIMEZONE ?? cfg.timezone);
-  const pack = await buildPack(loadAgent(agentId), date, cfg.ranking.max_clusters_per_agent);
+  const pack = await buildPack((await refreshAgentOverrides(), loadAgent(agentId)), date, cfg.ranking.max_clusters_per_agent);
   return NextResponse.json({ agent: agentId, date, sources: pack.sources.length, pack: pack.text });
 }
