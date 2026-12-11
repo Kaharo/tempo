@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { renderCard } from "@/lib/aimos/card";
 import { log } from "@/lib/log";
+import { publishable } from "@/lib/aimos/verify";
 import { postToTelegram, telegramConfigured } from "./telegram";
 import { postToX, xConfigured } from "./x";
 
@@ -25,6 +26,8 @@ const OWNER = () => process.env.TEMPO_ADMIN_EMAIL ?? "owner";
 export async function recommend(draftId: string) {
   const d = await db.query.publicationDrafts.findFirst({ where: eq(schema.publicationDrafts.id, draftId) });
   if (!d || !["draft", "in_review", "rejected"].includes(d.status)) return null;
+  // Guardrail: a post that failed (or never got) the fact check cannot be published.
+  if (!publishable(d.generation?.factCheck)) return null;
   const now = new Date();
   const [ap] = await db.insert(schema.approvals).values({
     draftId: d.id, draftVersion: d.version, channel: d.channel, language: d.language, decision: "approved",
@@ -45,7 +48,7 @@ export async function notRecommend(draftId: string) {
 /** Publishes one approved draft once (idempotent per draft version and channel). */
 export async function publishApproved(draftId: string, approvalId: string) {
   const d = await db.query.publicationDrafts.findFirst({ where: eq(schema.publicationDrafts.id, draftId) });
-  if (!d || d.status !== "approved") return null;
+  if (!d || d.status !== "approved" || !publishable(d.generation?.factCheck)) return null;
   // The approval must be for exactly this version (an edit after approval needs a new decision).
   const ap = await db.query.approvals.findFirst({ where: eq(schema.approvals.id, approvalId) });
   if (!ap || ap.decision !== "approved" || ap.draftVersion !== d.version || ap.channel !== d.channel) return null;
