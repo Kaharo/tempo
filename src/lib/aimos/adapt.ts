@@ -6,7 +6,7 @@ import { extractJson } from "@/lib/agents/output";
 import { log } from "@/lib/log";
 import { AGENT_KICKER } from "@/lib/home";
 import { AGENT_ORDER, listAgentIds, loadAgent, refreshAgentOverrides, type AgentConfig } from "@/lib/agents/config";
-import { CHANNELS, PROFILES, assembleLinkedIn, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type LinkedInParts, type Learning } from "./channels";
+import { CHANNELS, PROFILES, assembleLinkedIn, cleanExample, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type LinkedInParts, type Learning } from "./channels";
 
 export type Generation = {
   mode: "model" | "template";
@@ -95,7 +95,7 @@ export async function adaptArticle(articleId: string, channel: Channel, angle?: 
         const parts = j as LinkedInParts;
         text = errors.length ? [parts.title_en, parts.en, parts.ru].filter((x) => typeof x === "string").join("\n\n") : assembleLinkedIn(parts, src);
         if (!errors.length) errors = checkPost(p, text, src);
-        image = { ...cleanImage({ ...j.image, headline: parts.title_en }, src, p), headlineAlt: typeof parts.title_ru === "string" ? parts.title_ru.trim().slice(0, 110) : null };
+        image = { ...cleanImage({ ...j.image, headline: parts.title_en }, src, p), headlineAlt: typeof parts.title_ru === "string" ? parts.title_ru.trim().slice(0, 110) : null, example: cleanExample((j.image as Record<string, unknown> | undefined)?.example) };
       } else {
         errors = checkPost(p, text, src);
         image = cleanImage(j.image, src, p);

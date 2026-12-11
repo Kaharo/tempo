@@ -29,13 +29,15 @@ export const PROFILES: Record<Channel, ChannelProfile> = {
 Return the parts separately (the code assembles the post and adds one "Sources:" line and the credit line once at the very end):
 - "title_en": ≤ 9 words, two short halves — the fact, then the question or catch ("A million AI satellites approved. What's the cost?").
 - "title_ru": the same headline in Russian, natural, not word-for-word ("Миллион ИИ-спутников одобрен. Какова цена?").
-- "en": 850–1250 characters, short paragraphs:
+- "en": 850–1300 characters, short paragraphs (whole bilingual post must stay under 2,900 characters — cut context before cutting the example):
   1. The fact with the key number. Spell out every organisation or acronym on first mention and say in a few words what it does.
-  2. Context in one or two sentences: what is new compared with before, how big — claims as the organisation's or outlet's claims.
-  3. The logic: why anyone is doing this now (the incentive, the constraint it solves).
-  4. "What it changes:" then 2–3 lines starting with "→ ", each one a concrete consequence for a named group (companies deploying AI, buyers and procurement teams, developers, regulators, competitors). Built on the article's analysis; conditional where it is a forecast; no time horizons the sources don't give.
-  5. The turn: "However!" and what nobody has disclosed — concrete unknowns from the article.
-  6. One closing line: what everyone seems to forget. An observation, not a joke, not a moral.
+     If the topic is technical, explain it first in one plain sentence a smart non-engineer gets ("Logs are the diary every server keeps: …").
+  2. One concrete example of what it does — show a tiny before → after ("a thousand lines like X become one template Y"). An illustrative example is fine if it is clearly an example and claims nothing new about the product.
+  3. Context in one or two sentences: what is new compared with before, how big — claims as the organisation's or outlet's claims.
+  4. The logic: why anyone is doing this now (the incentive, the constraint it solves) — skip if the example already shows it.
+  5. "What it changes:" then 2–3 lines starting with "→ ", each one a concrete consequence for a named group (companies deploying AI, buyers and procurement teams, developers, regulators, competitors). Built on the article's analysis; conditional where it is a forecast; no time horizons the sources don't give.
+  6. The turn: "However!" and what nobody has disclosed — concrete unknowns from the article.
+  7. One closing line: what everyone seems to forget. An observation, not a joke, not a moral.
 - "ru": the same post in Russian, adapted, not literal, 850–1300 characters; "Что это меняет:" with "→ " lines; the turn is «Однако!». Same facts, same order.
 No emojis. No hashtags. No URLs. No "Sources" line, no credit line.`,
   },
@@ -47,6 +49,7 @@ No emojis. No hashtags. No URLs. No "Sources" line, no credit line.`,
 До 950 знаков вместе со ссылкой (идёт подписью к картинке; подпись редактора добавится после).
 Форма:
 1. Первая строка — суть: что вышло или что произошло, с названием и главной цифрой. Аббревиатуры расшифровать.
+   Если тема техническая — сразу одно простое объяснение и маленький пример «было → стало» (иллюстрация, без новых фактов о продукте).
 2. «Что это значит для тех, кто строит с AI:» — 1–2 предложения практического смысла: что теперь можно сделать, что подешевело, что сломалось, какой риск появился. Только из статьи.
 3. Если в статье есть то, что можно посмотреть или попробовать (релиз, открытая модель, инструмент, исследование, разбор инцидента) — строка «Что посмотреть: …» коротко.
 4. Если важное не раскрыто — «Не раскрыто: …» одним предложением.
@@ -98,8 +101,10 @@ Hard rules:
 Return ONLY a JSON object:
 ${p.id === "linkedin" ? `{
   "title_en": "…", "title_ru": "…", "en": "…", "ru": "…",
-  "image": { "kicker": "2–4 words, English topic", "stat_value": null, "stat_label": null }
-}` : `{
+  "image": { "kicker": "2–4 words, English topic", "stat_value": null, "stat_label": null,
+    "example": null or { "before_label": "≤ 3 words", "before": ["2–4 short raw inputs, ≤ 45 chars each"], "after_label": "≤ 3 words", "after": "what they become, ≤ 60 chars", "note": "≤ 8 words, e.g. the claimed gain" } }
+}
+For a technical topic, fill "example" with the same example as in the post — it is drawn as the card's infographic.` : `{
   "text": "the post, ready to publish",
   "image": {
     "kicker": "2–4 words: topic, in the post language",
@@ -146,11 +151,23 @@ ${cits}`;
   return { system, user };
 }
 
-export type ImageSpec = { kicker: string; headline: string; statValue: string | null; statLabel: string | null; /** Second-language headline (bilingual LinkedIn card). */ headlineAlt?: string | null };
+/** A worked example drawn on the card: a few raw inputs → what they become. Illustrative, labelled as such. */
+export type CardExample = { beforeLabel: string; before: string[]; afterLabel: string; after: string; note?: string | null };
+export type ImageSpec = { kicker: string; headline: string; statValue: string | null; statLabel: string | null; /** Second-language headline (bilingual LinkedIn card). */ headlineAlt?: string | null; example?: CardExample | null };
+
+/** Validates the model's example block: short lines only, otherwise no example. */
+export function cleanExample(raw: unknown): CardExample | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const before = Array.isArray(r.before) ? r.before.map((x) => str(x, 60)).filter(Boolean).slice(0, 4) : [];
+  const after = str(r.after, 70);
+  if (before.length < 2 || !after) return null;
+  return { beforeLabel: str(r.before_label, 30) || "Before", before, afterLabel: str(r.after_label, 30) || "After", after, note: str(r.note, 60) || null };
+}
 
 export type LinkedInParts = { title_en: string; title_ru: string; en: string; ru: string };
 const CYR = /[А-Яа-яЁё]/;
-const sourcesLine = (src: DraftSource) => `Sources: ${[...new Set(src.citations.map((c) => c.publisher.replace(/ — .*$/, "")))].join(" · ")}`;
+const sourcesLine = (src: DraftSource) => `Sources: ${[...new Set(src.citations.map((c) => c.publisher.replace(/ — .*$/, "").replace(/\s*\(.*$/, "").trim()))].join(" · ")}`;
 
 /** Bilingual LinkedIn post: title, English, separator, Russian, one Sources line. The credit line is appended by the caller. */
 export function assembleLinkedIn(x: LinkedInParts, src: DraftSource) {
@@ -166,7 +183,7 @@ export function checkLinkedInParts(x: Partial<Record<keyof LinkedInParts, unknow
   if (CYR.test(p.en) || CYR.test(p.title_en)) e.push("English part contains Russian text");
   if (!CYR.test(p.ru) || !CYR.test(p.title_ru)) e.push("Russian part is not in Russian");
   if (p.title_en.split(/\s+/).length > 11) e.push("title_en is longer than 11 words");
-  for (const [k, v, min, max] of [["en", p.en, 600, 1300], ["ru", p.ru, 600, 1350]] as const) {
+  for (const [k, v, min, max] of [["en", p.en, 600, 1350], ["ru", p.ru, 600, 1450]] as const) {
     if (v.length < min || v.length > max) e.push(`"${k}" is ${v.length} characters; keep it ${min}–${max}`);
   }
   const all = Object.values(p).join("\n");

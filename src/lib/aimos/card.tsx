@@ -87,7 +87,8 @@ async function renderBilingual(c: CardInput, W: number, H: number, logoSrc: stri
   const [first, second] = m ? [m[1], m[2]] : [en, ""];
   const enSize = en.length > 60 ? 64 : 76;
   const ruSize = (c.image.headlineAlt ?? "").length > 60 ? 46 : 54;
-  const tags = [...new Set(c.publishers.map((x) => x.replace(/ — .*$/, "")))].slice(0, 4).join(" · ");
+  const tags = [...new Set(c.publishers.map((x) => x.replace(/ — .*$/, "").replace(/\s*\(.*$/, "").trim()))].slice(0, 4).join(" · ");
+  if (c.image.example) return renderExample(c, W, H, logoSrc, first, second, tags);
   return new ImageResponse(
     (
       <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "center", gap: 64, position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: "60px 84px", overflow: "hidden" }}>
@@ -107,6 +108,55 @@ async function renderBilingual(c: CardInput, W: number, H: number, logoSrc: stri
           <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: ruSize, fontWeight: 700, lineHeight: 1.12, letterSpacing: "-0.03em", color: "#2a3349" }}>{words(c.image.headlineAlt ?? "")}</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: 20, fontSize: 21, color: MUTED, gap: 24 }}>
+          <span style={{ display: "flex" }}>{tags}</span>
+          {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: 8, color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: 10, height: 10, borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
+        </div>
+      </div>
+    ),
+    { width: W, height: H, fonts: await loadFonts() },
+  );
+}
+
+const MONO = { fontFamily: "Onest, Onest Cyrillic", letterSpacing: "0" };
+
+/** Bilingual card with an infographic: a few raw inputs → what they become (the post's worked example). */
+async function renderExample(c: CardInput, W: number, H: number, logoSrc: string, first: string, second: string, tags: string) {
+  const ex = c.image.example!;
+  const ru = c.image.headlineAlt ?? "";
+  return new ImageResponse(
+    (
+      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "center", gap: 40, position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: "56px 84px", overflow: "hidden" }}>
+        <div style={{ position: "absolute", right: -220, top: -260, width: 640, height: 640, borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoSrc} width={44} height={44} alt="" />
+          <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.06em", display: "flex", gap: 8 }}>
+            <span>minders</span><span style={{ backgroundImage: "linear-gradient(105deg, #7655ff, #275cff 62%, #2fa6ff)", backgroundClip: "text", color: "transparent" }}>news</span>
+          </span>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: 58, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.035em" }}>
+            {words(first)}{second && words(second, gradText)}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: 32, fontWeight: 700, lineHeight: 1.15, letterSpacing: "-0.02em", color: "#2a3349" }}>{words(ru)}</div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, background: "#ffffff", border: `1px solid ${LINE}`, borderRadius: 28, padding: "30px 34px" }}>
+          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: MUTED }}>{ex.beforeLabel}</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {ex.before.map((l, i) => (
+              <div key={i} style={{ display: "flex", ...MONO, fontSize: 25, color: "#2a3349", background: "#eef2f8", borderRadius: 12, padding: "9px 16px", opacity: 1 - i * 0.14 }}>{l}</div>
+            ))}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
+            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, ...gradText }}>↓</span>
+            <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: MUTED }}>{ex.afterLabel}</span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, backgroundImage: GRAD, borderRadius: 14, padding: "14px 18px", color: "#ffffff" }}>
+            <span style={{ ...MONO, fontSize: 27, fontWeight: 700 }}>{ex.after}</span>
+            {ex.note && <span style={{ fontSize: 21, fontWeight: 700, whiteSpace: "nowrap" }}>{ex.note}</span>}
+          </div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: 18, fontSize: 20, color: MUTED, gap: 24 }}>
           <span style={{ display: "flex" }}>{tags}</span>
           {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: 8, color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: 10, height: 10, borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
         </div>

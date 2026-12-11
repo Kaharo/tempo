@@ -105,3 +105,13 @@ describe("channel editor plan", () => {
     expect(parsePlan("nonsense", arts, ["linkedin"])).toEqual([]);
   });
 });
+
+import { cleanExample } from "@/lib/aimos/channels";
+describe("card example (infographic)", () => {
+  it("keeps a short before → after example and drops incomplete ones", () => {
+    expect(cleanExample({ before_label: "Raw logs", before: ["User 4821 failed login", "User 1093 failed login"], after_label: "One template", after: "User <ID> failed login", note: "× 1,000" }))
+      .toEqual({ beforeLabel: "Raw logs", before: ["User 4821 failed login", "User 1093 failed login"], afterLabel: "One template", after: "User <ID> failed login", note: "× 1,000" });
+    expect(cleanExample({ before: ["only one"], after: "x" })).toBeNull();
+    expect(cleanExample(null)).toBeNull();
+  });
+});
