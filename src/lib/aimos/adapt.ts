@@ -7,7 +7,7 @@ import { log } from "@/lib/log";
 import { AGENT_KICKER } from "@/lib/home";
 import { AGENT_ORDER, listAgentIds, loadAgent, refreshAgentOverrides, type AgentConfig } from "@/lib/agents/config";
 import { loadSources, verifyPost, type FactCheck } from "./verify";
-import { CHANNELS, PROFILES, assembleLinkedIn, cleanExample, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type LinkedInParts, type Learning } from "./channels";
+import { CHANNELS, PROFILES, assembleLinkedIn, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type LinkedInParts, type Learning } from "./channels";
 
 export type Generation = {
   mode: "model" | "template";
@@ -26,7 +26,6 @@ export type Generation = {
 };
 
 // Defaults when no TEMPO_MODEL_PROVIDER override is set; same resolution as the N4U[42] editors.
-// LinkedIn is the bilingual post of the day; its language column is "en-ru".
 const DEFAULT_PROVIDER = process.env.AIMOS_MODEL_PROVIDER ?? "anthropic";
 const DEFAULT_MODEL = process.env.AIMOS_MODEL ?? "claude-sonnet-5-5";
 const EDITS_IN_PROMPT = 6;
@@ -93,12 +92,12 @@ export async function adaptArticle(articleId: string, channel: Channel, angle?: 
       let text = typeof j.text === "string" ? j.text.trim() : "";
       let image: ImageSpec;
       if (channel === "linkedin") {
-        // Bilingual news post: parts are checked, then assembled with one Sources line.
-        errors = checkLinkedInParts(j);
+        // The parts are checked, then assembled with the "Подробнее:" links and one Sources line.
+        errors = checkLinkedInParts(j, src);
         const parts = j as LinkedInParts;
-        text = errors.length ? [parts.title_en, parts.en, parts.ru].filter((x) => typeof x === "string").join("\n\n") : assembleLinkedIn(parts, src);
+        text = errors.length ? [parts.title, parts.text].filter((x) => typeof x === "string").join("\n\n") : assembleLinkedIn(parts, src);
         if (!errors.length) errors = checkPost(p, text, src);
-        image = { ...cleanImage({ ...j.image, headline: parts.title_en }, src, p), headlineAlt: typeof parts.title_ru === "string" ? parts.title_ru.trim().slice(0, 110) : null, example: cleanExample((j.image as Record<string, unknown> | undefined)?.example) };
+        image = cleanImage(j.image, src, p);
       } else {
         errors = checkPost(p, text, src);
         image = cleanImage(j.image, src, p);

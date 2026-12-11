@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import { PROFILES, type Channel, type ImageSpec } from "./channels";
+import { MARK_RATIO, MARK_SRC } from "./mark";
 
 const FONT_DIR = path.join(process.cwd(), "node_modules/@fontsource/onest/files");
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 700; style: "normal" }[]> | null = null;
@@ -11,154 +12,113 @@ const loadFonts = () => (fonts ??= Promise.all(
   }))),
 ));
 
-const fmt = (iso: string | null | undefined, lang: string) => iso ? new Intl.DateTimeFormat(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Almaty" }).format(new Date(iso)) : "";
-
-let logo: Promise<string> | null = null;
-const loadLogo = () => (logo ??= readFile(path.join(process.cwd(), "public/minders-logo.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`));
-
 export type CardInput = { channel: string; language: string; image: ImageSpec; dateIso: string; publishers: string[]; agentId?: string | null };
 
-const INK = "#0b1020", MUTED = "#657087", LINE = "#dce3ef", PAPER = "#f7f8fc";
-const GRAD = "linear-gradient(110deg, #275cff 0%, #7655ff 52%, #e726cc 100%)";
+const INK = "#0b1020", MUTED = "#565f76", PAPER = "#f7f8fc", DOT = "#d3d9e8";
+// The three colours of the minders mark, left to right.
+const C = ["#7851f4", "#405af5", "#239df0"];
+const GRAD = `linear-gradient(100deg, ${C[0]} 0%, ${C[1]} 55%, #1f8fe0 100%)`;
+const gradText = { backgroundImage: GRAD, backgroundClip: "text", color: "transparent" } as const;
+const tone = (i: number, n: number) => C[Math.min(2, Math.floor((i / Math.max(1, n)) * 3))];
+/** Average glyph width of bold Onest with tight tracking, in em (measured on the approved card). */
+const EM = 0.53;
 
-/** Post card in the minders style (palette and type of minders.kz), sized per channel. */
+/**
+ * Post card, the approved minders News standard (11 Dec 2026):
+ * mark + "news" · the title across the full width · one graphic the eye gets at once · footnote and editor credit.
+ * Graphic: a 10×10 dot grid next to one key figure, or rows of dots for a comparison of shares.
+ */
 export async function renderCard(c: CardInput) {
   const p = PROFILES[c.channel as Channel] ?? PROFILES.linkedin;
-  const img = c.image;
   const { width: W, height: H } = p.image;
-  const tall = H / W > 1.1;
-  // Portrait (LinkedIn 4:5) is read on phones: larger type per pixel.
-  const u = tall ? W / 1000 : W / 1200;
-  const square = H / W > 0.9;
-  const publishers = [...new Set(c.publishers.map((x) => x.replace(/ — .*$/, "")))].slice(0, tall ? 5 : 4).join(" · ");
-  const lang = c.language;
-  const headSize = Math.round((img.headline.length > 70 ? 56 : 66) * u * (tall ? 1.18 : square ? 1.25 : 1));
+  const wide = W / H > 1.3;
+  const u = wide ? H / 900 : W / 1200;
   const px = (n: number) => Math.round(n * u);
-  const logoSrc = await loadLogo();
-  if (img.headlineAlt) return renderBilingual(c, W, H, logoSrc);
+  const pad = px(wide ? 72 : 96);
+  const inner = W - pad * 2;
+  const img = c.image;
+  const fig = img.figure ?? null;
+  const cmp = !fig && img.compare && img.compare.items.length >= 2 ? img.compare : null;
+  const note = (fig?.note ?? cmp?.note ?? "").trim();
+  const plain = !fig && !cmp;
+
+  // Title: one line across the block when it fits, otherwise wrapped word by word.
+  const title = img.headline.trim();
+  const oneLine = inner / (title.length * EM);
+  const maxTitle = px(plain ? 96 : 76);
+  const titleSize = oneLine >= px(56) ? Math.min(maxTitle, Math.floor(oneLine)) : px(plain ? 84 : 62);
+  const titleWraps = oneLine < px(56);
+
+  // Figure block: its height drives the dot grid, so both blocks are equally tall.
+  const small = px(34);
+  const hasGrid = !!fig && fig.share !== null && fig.dots !== null;
+  const gridMax = px(wide ? 300 : 350);
+  const textCol = hasGrid ? inner - gridMax - px(72) : inner;
+  const valueSize = fig ? Math.min(px(wide ? 210 : 250), Math.floor(textCol / (fig.value.length * 0.66))) : 0;
+  const blockH = Math.round(small * 1.2) * 2 + px(14) + valueSize;
+  const D = Math.floor(Math.min(gridMax, blockH) / 13.96);
+  const G = Math.round(D * 0.44);
+  const colored = fig && fig.share !== null ? (fig.dots === "removed" ? 100 - fig.share : fig.share) : 0;
+  const isOn = (i: number) => (fig?.dots === "removed" ? i >= 100 - colored : i < colored);
+
+  // Comparison rows: 25 dots per row, each dot is 4% (at least one dot).
+  const cd = Math.floor((inner - px(250)) / 25 / 1.45);
+  const cg = Math.round(cd * 0.45);
+
   return new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: `${px(60)}px ${px(72)}px`, overflow: "hidden", justifyContent: square ? "center" : "flex-start", gap: square ? px(64) : 0 }}>
-        <div style={{ position: "absolute", right: -px(220), top: -px(260), width: px(640), height: px(640), borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
-        <div style={{ position: "absolute", right: tall ? -px(110) : square ? -px(40) : -px(90), top: tall ? px(150) : square ? -px(150) : -px(120), width: px(300), height: px(300), borderRadius: 9999, border: `${Math.max(1, px(1.5))}px solid rgba(118,85,255,.28)`, display: "flex" }} />
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: px(12) }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logoSrc} width={px(44)} height={px(44)} alt="" />
-            <span style={{ fontSize: px(32), fontWeight: 700, letterSpacing: "-0.06em", display: "flex", gap: px(8) }}>
-              <span>minders</span><span style={{ backgroundImage: "linear-gradient(105deg, #7655ff, #275cff 62%, #2fa6ff)", backgroundClip: "text", color: "transparent" }}>news</span>
-            </span>
-          </div>
-          <span style={{ fontSize: px(19), color: MUTED, letterSpacing: "0.12em", textTransform: "uppercase" }}>{fmt(c.dateIso, lang)}</span>
+      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "space-between", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: pad }}>
+        <div style={{ display: "flex", alignItems: "center", gap: px(14) }}>
+          {/* The mark is as tall as the lowercase letters next to it, never larger. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={MARK_SRC} width={Math.round(px(40) * MARK_RATIO)} height={px(40)} alt="" />
+          <span style={{ fontSize: px(74), fontWeight: 700, lineHeight: 1, letterSpacing: "-0.05em", marginTop: -px(12), paddingRight: px(6), ...gradText }}>news</span>
         </div>
-        {/* square/portrait: everything sits in a centred band, so feed previews that crop top and bottom keep the logo and credit */}
-        <div style={{ display: "flex", flexDirection: "column", flexGrow: square ? 0 : 1, justifyContent: "center", gap: px(30) }}>
-          <div style={{ display: "flex", fontSize: px(20), fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase" }}>
-            <span style={{ color: "#275cff", paddingRight: px(14) }}>/</span><span>{img.kicker}</span>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: px(cmp ? 56 : 72) }}>
+          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: titleSize, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.035em", whiteSpace: titleWraps ? "normal" : "nowrap" }}>
+            {titleWraps ? title.split(/\s+/).map((w, i) => <span key={i} style={{ whiteSpace: "nowrap" }}>{w}</span>) : title}
           </div>
-          <div style={{ fontSize: headSize, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.035em", display: "flex", flexWrap: "wrap", columnGap: "0.24em", maxWidth: square ? "100%" : "92%" }}>
-            {/* word by word, so hyphenated words ("AI-chip", "ИИ-чипами") never break at the hyphen */}
-            {img.headline.split(/\s+/).map((w, i) => <span key={i} style={{ whiteSpace: "nowrap" }}>{w}</span>)}
-          </div>
-          {img.statValue && (
-            <div style={{ display: "flex", flexDirection: tall ? "column" : "row", alignItems: tall ? "flex-start" : "center", gap: tall ? px(4) : px(22), marginTop: tall ? px(16) : 0 }}>
-              <span style={{ fontSize: px(tall ? 150 : 80), lineHeight: 1, fontWeight: 700, letterSpacing: "-0.04em", backgroundImage: GRAD, backgroundClip: "text", color: "transparent" }}>{img.statValue}</span>
-              {img.statLabel && <span style={{ fontSize: px(tall ? 30 : 26), color: MUTED, maxWidth: px(tall ? 760 : 560), lineHeight: 1.3 }}>{img.statLabel}</span>}
+
+          {fig && (
+            <div style={{ display: "flex", justifyContent: hasGrid && !wide ? "space-between" : "flex-start", gap: wide ? px(110) : 0, alignItems: "center" }}>
+              {hasGrid && (
+                <div style={{ display: "flex", flexWrap: "wrap", width: 10 * D + 9 * G, gap: G }}>
+                  {Array.from({ length: 100 }, (_, i) => (
+                    <div key={i} style={{ display: "flex", width: D, height: D, borderRadius: 9999, background: isOn(i) ? tone(fig.dots === "removed" ? i - (100 - colored) : i % 10, fig.dots === "removed" ? colored : 10) : DOT }} />
+                  ))}
+                </div>
+              )}
+              <div style={{ display: "flex", flexDirection: "column", maxWidth: textCol }}>
+                <span style={{ fontSize: small, color: MUTED }}>{fig.lead}</span>
+                <span style={{ fontSize: valueSize, fontWeight: 700, lineHeight: 1, letterSpacing: "-0.055em", marginLeft: -px(8), marginTop: px(4), paddingRight: px(16), ...gradText }}>{fig.value}</span>
+                <span style={{ fontSize: small, color: MUTED, marginTop: px(10) }}>{fig.tail}{note ? "*" : ""}</span>
+              </div>
+            </div>
+          )}
+
+          {cmp && (
+            <div style={{ display: "flex", flexDirection: "column", gap: px(cmp.items.length > 3 ? 30 : 44) }}>
+              {cmp.items.map((it, r) => (
+                <div key={r} style={{ display: "flex", alignItems: "center" }}>
+                  <span style={{ width: px(250), fontSize: px(cmp.items.length > 3 ? 78 : 92), fontWeight: 700, lineHeight: 1, letterSpacing: "-0.05em", color: r === 0 ? C[1] : INK }}>{it.value}</span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: px(14) }}>
+                    <span style={{ fontSize: px(30), color: r === 0 ? INK : MUTED, fontWeight: r === 0 ? 700 : 400 }}>{it.label}{note && r === 0 ? "*" : ""}</span>
+                    <div style={{ display: "flex", gap: cg }}>
+                      {Array.from({ length: 25 }, (_, i) => (
+                        <div key={i} style={{ display: "flex", width: cd, height: cd, borderRadius: 9999, background: i < Math.max(1, Math.round(it.share / 4)) ? tone(i, 25) : DOT }} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: px(18), fontSize: px(tall ? 17 : 19), color: MUTED, gap: px(24) }}>
-          <span style={{ maxWidth: tall ? "58%" : "62%", display: "flex", lineHeight: 1.4 }}>{publishers ? `${lang === "ru" ? "Источники" : "Sources"}: ${publishers}` : ""}</span>
-          {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: px(8), color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: px(10), height: px(10), borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
-        </div>
-      </div>
-    ),
-    { width: W, height: H, fonts: await loadFonts() },
-  );
-}
 
-const words = (t: string, style?: Record<string, string>) => t.split(/\s+/).filter(Boolean).map((w, i) => <span key={i} style={{ whiteSpace: "nowrap", ...style }}>{w}</span>);
-const gradText = { backgroundImage: GRAD, backgroundClip: "text", color: "transparent" };
-
-/** LinkedIn news of the day: English headline (its second half in gradient), Russian headline below, editor credit. */
-async function renderBilingual(c: CardInput, W: number, H: number, logoSrc: string) {
-  const en = c.image.headline.trim();
-  const m = en.match(/^(.+?[.!?:])\s+(.+)$/);
-  const [first, second] = m ? [m[1], m[2]] : [en, ""];
-  const enSize = en.length > 60 ? 64 : 76;
-  const ruSize = (c.image.headlineAlt ?? "").length > 60 ? 46 : 54;
-  const tags = [...new Set(c.publishers.map((x) => x.replace(/ — .*$/, "").replace(/\s*\(.*$/, "").trim()))].slice(0, 4).join(" · ");
-  if (c.image.example) return renderExample(c, W, H, logoSrc, first, second, tags);
-  return new ImageResponse(
-    (
-      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "center", gap: 64, position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: "60px 84px", overflow: "hidden" }}>
-        <div style={{ position: "absolute", right: -220, top: -260, width: 640, height: 640, borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoSrc} width={44} height={44} alt="" />
-          <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.06em", display: "flex", gap: 8 }}>
-            <span>minders</span><span style={{ backgroundImage: "linear-gradient(105deg, #7655ff, #275cff 62%, #2fa6ff)", backgroundClip: "text", color: "transparent" }}>news</span>
-          </span>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: enSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.035em" }}>
-            {words(first)}{second && words(second, gradText)}
-          </div>
-          <div style={{ display: "flex", width: 120, height: 4, borderRadius: 4, backgroundImage: GRAD }} />
-          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: ruSize, fontWeight: 700, lineHeight: 1.12, letterSpacing: "-0.03em", color: "#2a3349" }}>{words(c.image.headlineAlt ?? "")}</div>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: 20, fontSize: 21, color: MUTED, gap: 24 }}>
-          <span style={{ display: "flex" }}>{tags}</span>
-          {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: 8, color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: 10, height: 10, borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
-        </div>
-      </div>
-    ),
-    { width: W, height: H, fonts: await loadFonts() },
-  );
-}
-
-const MONO = { fontFamily: "Onest, Onest Cyrillic", letterSpacing: "0" };
-
-/** Bilingual card with an infographic: a few raw inputs → what they become (the post's worked example). */
-async function renderExample(c: CardInput, W: number, H: number, logoSrc: string, first: string, second: string, tags: string) {
-  const ex = c.image.example!;
-  const ru = c.image.headlineAlt ?? "";
-  return new ImageResponse(
-    (
-      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "center", gap: 40, position: "relative", background: PAPER, color: INK, fontFamily: "Onest, Onest Cyrillic", padding: "56px 84px", overflow: "hidden" }}>
-        <div style={{ position: "absolute", right: -220, top: -260, width: 640, height: 640, borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoSrc} width={44} height={44} alt="" />
-          <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.06em", display: "flex", gap: 8 }}>
-            <span>minders</span><span style={{ backgroundImage: "linear-gradient(105deg, #7655ff, #275cff 62%, #2fa6ff)", backgroundClip: "text", color: "transparent" }}>news</span>
-          </span>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: 58, fontWeight: 700, lineHeight: 1.06, letterSpacing: "-0.035em" }}>
-            {words(first)}{second && words(second, gradText)}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.24em", fontSize: 32, fontWeight: 700, lineHeight: 1.15, letterSpacing: "-0.02em", color: "#2a3349" }}>{words(ru)}</div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, background: "#ffffff", border: `1px solid ${LINE}`, borderRadius: 28, padding: "30px 34px" }}>
-          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: MUTED }}>{ex.beforeLabel}</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {ex.before.map((l, i) => (
-              <div key={i} style={{ display: "flex", ...MONO, fontSize: 25, color: "#2a3349", background: "#eef2f8", borderRadius: 12, padding: "9px 16px", opacity: 1 - i * 0.14 }}>{l}</div>
-            ))}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
-            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, ...gradText }}>↓</span>
-            <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: MUTED }}>{ex.afterLabel}</span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, backgroundImage: GRAD, borderRadius: 14, padding: "14px 18px", color: "#ffffff" }}>
-            <span style={{ ...MONO, fontSize: 27, fontWeight: 700 }}>{ex.after}</span>
-            {ex.note && <span style={{ fontSize: 21, fontWeight: 700, whiteSpace: "nowrap" }}>{ex.note}</span>}
-          </div>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${LINE}`, paddingTop: 18, fontSize: 20, color: MUTED, gap: 24 }}>
-          <span style={{ display: "flex" }}>{tags}</span>
-          {c.agentId && <span style={{ display: "flex", alignItems: "center", gap: 8, color: INK, fontWeight: 700, whiteSpace: "nowrap" }}><span style={{ width: 10, height: 10, borderRadius: 9999, backgroundImage: GRAD, display: "flex" }} />prepared by {c.agentId.toUpperCase()}</span>}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: px(32), fontSize: px(23), color: MUTED }}>
+          <span style={{ display: "flex", maxWidth: "80%", lineHeight: 1.35 }}>{note ? `* ${note}` : ""}</span>
+          {c.agentId && <span style={{ whiteSpace: "nowrap" }}>created by {c.agentId.toUpperCase()}</span>}
         </div>
       </div>
     ),

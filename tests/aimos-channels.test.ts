@@ -52,9 +52,15 @@ describe("AIMos channel checks", () => {
     expect(checkPost(PROFILES.telegram, "Текст без ссылки", src)).toContain("Telegram post needs the source URL on the last line");
     expect(checkPost(PROFILES.x, "FCC cleared 1M satellites https://www.theverge.com/x", src)).toContain("X post must not contain a URL");
   });
-  it("keeps an image stat only if the number is in the article", () => {
-    expect(cleanImage({ headline: "h", stat_value: "×50", stat_label: "рост" }, src, PROFILES.telegram).statValue).toBe("×50");
-    expect(cleanImage({ headline: "h", stat_value: "$40B", stat_label: "cost" }, src, PROFILES.linkedin).statValue).toBeNull();
+  it("keeps a card figure only if the number is in the article, and never writes a minus", () => {
+    const src2 = { ...src, facts: [...src.facts, "Сворачивание в шаблоны сократило объём логов на 98%.", "30% компаний используют открытые модели, 70% — внешние."] };
+    const f = cleanImage({ headline: "h", figure: { lead: "Объём логов сократился на", value: "−98%", tail: "после сворачивания в шаблоны", dots: "removed", note: "* По заявлению авторов" } }, src2, PROFILES.linkedin).figure;
+    expect(f).toEqual({ lead: "Объём логов сократился на", value: "98%", tail: "после сворачивания в шаблоны", share: 98, dots: "removed", note: "По заявлению авторов" });
+    expect(cleanImage({ headline: "h", figure: { lead: "l", value: "$40B", tail: "t" } }, src2, PROFILES.linkedin).figure).toBeNull();
+    expect(cleanImage({ headline: "h", figure: { lead: "рост", value: "50", tail: "раз" } }, src2, PROFILES.telegram).figure).toMatchObject({ value: "50", share: null, dots: null });
+    const c = cleanImage({ headline: "h", compare: { items: [{ value: "30%", label: "открытые модели" }, { value: "70%", label: "внешние" }, { value: "12%", label: "нет в статье" }] } }, src2, PROFILES.linkedin).compare;
+    expect(c?.items).toEqual([{ value: "30%", label: "открытые модели", share: 30 }, { value: "70%", label: "внешние", share: 70 }]);
+    expect(cleanImage({ headline: "h", compare: { items: [{ value: "30%", label: "одна строка" }] } }, src2, PROFILES.linkedin).compare).toBeNull();
   });
   it("template fallback stays within limits and invents nothing", () => {
     for (const p of Object.values(PROFILES)) {
@@ -64,21 +70,22 @@ describe("AIMos channel checks", () => {
     }
     expect(templatePost(PROFILES.telegram, src).text).toMatch(/Источник: https:\/\/www\.theverge\.com\/x$/);
   });
-  it("builds the bilingual LinkedIn news post of the day (A-005 format)", () => {
-    const en = "The US Federal Communications Commission (FCC), the regulator that licenses satellites and spectrum, approved SpaceX putting up to 1 million satellites with AI chips into orbit.\n\nIt is the first licence for data centres in space.\n\nThe pitch makes sense: on the ground a data centre needs water, land, a grid connection and years of approvals.\n\nWhat it changes:\n→ Buyers of AI compute get a new option to compare against, if the price is right.\n→ Competitors such as Google and Blue Origin now have a regulatory template for their own filings.\n\nHowever! Nobody has disclosed what it costs.\n\nEveryone forgot about the price.";
-    const ru = "Федеральная комиссия по связи США (FCC) — регулятор, который выдаёт разрешения на спутники и частоты, — разрешила SpaceX вывести до 1 млн спутников с ИИ-чипами.\n\nЭто первое разрешение на дата-центры в космосе.\n\nИдея понятная: на земле дата-центру нужны вода, земля, подключение к сети и годы согласований.\n\nЧто это меняет:\n→ У покупателей вычислительных мощностей появляется новая альтернатива, если цена сойдётся.\n→ У конкурентов вроде Google и Blue Origin теперь есть регуляторный шаблон для собственных заявок.\n\nОднако! Никто не раскрыл, сколько это стоит.\n\nВсе забыли про цену и космический мусор на орбите.";
-    const parts = { title_en: "A million AI satellites approved. What's the cost?", title_ru: "Миллион ИИ-спутников одобрен. Какова цена?", en, ru };
-    expect(checkLinkedInParts(parts)).toEqual([]);
+  it("builds the LinkedIn news post of the day (standard of 11 Dec 2026)", () => {
+    const text = "Спутниковый интернет работает так: аппарат на орбите принимает сигнал с земли и передаёт его дальше. До сих пор вычисления оставались на земле, в дата-центрах, а спутник был только ретранслятором.\n\nНаземному дата-центру нужны вода для охлаждения, земля, подключение к электросети и годы согласований. Именно в это сейчас упирается рост вычислительных мощностей для ИИ.\n\n25 ноября Федеральная комиссия по связи США (FCC) — регулятор, который выдаёт разрешения на спутники и частоты, — разрешила SpaceX вывести на орбиту до 1 млн спутников с ИИ-чипами в рамках проекта Starmind. Идея в том, чтобы считать прямо на орбите: солнечная энергия там доступна почти постоянно, а разрешение на строительство не требуется.\n\nПо данным регулятора, проект увеличит число спутников на орбите примерно в 50 раз. Для сравнения: это как если бы в городе с одной дорогой построили ещё сорок девять.\n\nSpaceX известна многоразовыми ракетами Falcon и сетью спутникового интернета Starlink.\n\nЧто стоит учитывать: стоимость вывода и охлаждения чипов на орбите не раскрыта, сроки развёртывания компания не называет.";
+    const parts = { title: "FCC разрешила SpaceX миллион спутников с ИИ-чипами", text, links: [{ label: "Решение FCC", ref: 1 }, { label: "Нет такого", ref: 9 }] };
+    expect(checkLinkedInParts(parts, src)).toEqual([]);
     const post = assembleLinkedIn(parts, src);
-    expect(post.startsWith("A million AI satellites approved. What's the cost?\n\n")).toBe(true);
-    expect(post).toContain("\n\n—\n\nФедеральная комиссия");
-    expect(post.endsWith("Sources: The Verge")).toBe(true);
+    expect(post.startsWith("FCC разрешила SpaceX миллион спутников с ИИ-чипами\n\nСпутниковый")).toBe(true);
+    expect(post.endsWith("Подробнее:\nРешение FCC — https://www.theverge.com/x\n\nSources: The Verge")).toBe(true);
     expect(checkPost(PROFILES.linkedin, post, src)).toEqual([]);
-    expect(checkLinkedInParts({ ...parts, en: en + " 😁" })).toContain("no emojis in the LinkedIn post");
-    expect(checkLinkedInParts({ ...parts, ru: en })).toContain("Russian part is not in Russian");
-    expect(checkLinkedInParts({ ...parts, en: ru })).toContain("English part contains Russian text");
-    expect(checkLinkedInParts({ ...parts, ru: undefined })).toContain('missing "ru"');
-    expect(checkLinkedInParts({ ...parts, en: en + "\n\nSources: X" })).toContain("do not write the Sources line; it is added automatically");
+    expect(checkLinkedInParts({ ...parts, text: text + " 😁" }, src)).toContain("no emojis in the LinkedIn post");
+    expect(checkLinkedInParts({ ...parts, text: "English only ".repeat(120) }, src)).toContain("the post must be in Russian");
+    expect(checkLinkedInParts({ ...parts, text: undefined }, src)).toContain('missing "text"');
+    expect(checkLinkedInParts({ ...parts, text: text + "\n\nОднако! Есть деталь." }, src).some((e) => e.includes("Однако"))).toBe(true);
+    expect(checkLinkedInParts({ ...parts, text: text + "\n\nКто хочет глубже — читайте статью." }, src).some((e) => e.includes("Кто хочет глубже"))).toBe(true);
+    expect(checkLinkedInParts({ ...parts, text: text.replace("Что стоит учитывать:", "Ещё:") }, src)).toContain("missing the «Что стоит учитывать:» paragraph");
+    expect(checkLinkedInParts({ ...parts, text: text + "\n\nSources: X" }, src)).toContain("do not write the Sources line; it is added automatically");
+    expect(checkLinkedInParts({ ...parts, links: [{ label: "x", ref: 9 }] }, src)).toContain('"links" must use ref numbers from the Sources list');
   });
 });
 
@@ -103,16 +110,6 @@ describe("channel editor plan", () => {
   it("plans only the requested channels and tolerates garbage", () => {
     expect(parsePlan({ linkedin: [{ id: "a1" }] }, arts, ["x"])).toEqual([]);
     expect(parsePlan("nonsense", arts, ["linkedin"])).toEqual([]);
-  });
-});
-
-import { cleanExample } from "@/lib/aimos/channels";
-describe("card example (infographic)", () => {
-  it("keeps a short before → after example and drops incomplete ones", () => {
-    expect(cleanExample({ before_label: "Raw logs", before: ["User 4821 failed login", "User 1093 failed login"], after_label: "One template", after: "User <ID> failed login", note: "× 1,000" }))
-      .toEqual({ beforeLabel: "Raw logs", before: ["User 4821 failed login", "User 1093 failed login"], afterLabel: "One template", after: "User <ID> failed login", note: "× 1,000" });
-    expect(cleanExample({ before: ["only one"], after: "x" })).toBeNull();
-    expect(cleanExample(null)).toBeNull();
   });
 });
 
