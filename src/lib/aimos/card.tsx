@@ -14,7 +14,7 @@ const loadFonts = () => (fonts ??= Promise.all(
 const fmt = (iso: string | null | undefined, lang: string) => iso ? new Intl.DateTimeFormat(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Almaty" }).format(new Date(iso)) : "";
 
 let logo: Promise<string> | null = null;
-const loadLogo = () => (logo ??= readFile(path.join(process.cwd(), "public/minders-logo.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`));
+const loadLogo = () => (logo ??= readFile(path.join(process.cwd(), "public/minders-mark.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`));
 
 export type CardInput = { channel: string; language: string; image: ImageSpec; dateIso: string; publishers: string[]; agentId?: string | null };
 
@@ -44,7 +44,7 @@ export async function renderCard(c: CardInput) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: px(12) }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logoSrc} width={px(44)} height={px(44)} alt="" />
+            <img src={logoSrc} width={px(52)} height={px(34)} alt="" />
             <span style={{ fontSize: px(32), fontWeight: 700, letterSpacing: "-0.06em", display: "flex", gap: px(8) }}>
               <span>minders</span><span style={{ backgroundImage: "linear-gradient(105deg, #7655ff, #275cff 62%, #2fa6ff)", backgroundClip: "text", color: "transparent" }}>news</span>
             </span>
@@ -94,7 +94,7 @@ async function renderBilingual(c: CardInput, W: number, H: number, logoSrc: stri
         <div style={{ position: "absolute", right: -220, top: -260, width: 640, height: 640, borderRadius: 9999, background: "radial-gradient(circle at 35% 40%, rgba(118,85,255,.30), rgba(39,92,255,.16) 45%, rgba(247,248,252,0) 70%)", display: "flex" }} />
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoSrc} width={44} height={44} alt="" />
+          <img src={logoSrc} width={52} height={34} alt="" />
           <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.06em", display: "flex", gap: 8 }}>
             <span>minders</span><span style={{ backgroundImage: "linear-gradient(105deg, #7655ff, #275cff 62%, #2fa6ff)", backgroundClip: "text", color: "transparent" }}>news</span>
           </span>
