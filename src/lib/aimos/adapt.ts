@@ -15,6 +15,8 @@ export type Generation = {
   inputTokens?: number | null; outputTokens?: number | null; costUsd?: number | null;
   /** Number of owner edits and published posts the prompt learned from. */
   learnedFrom?: { edits: number; published: number };
+  /** Why the channel editor picked this story for this channel, and the angle the post is built on. */
+  angle?: string; pickReason?: string;
   /** Legacy (v0.2): optional owner note. */
   authorNote?: string;
   warnings: string[]; image: ImageSpec;
@@ -60,9 +62,10 @@ export async function learning(channel: Channel): Promise<Learning> {
 }
 
 /** The article's own editor writes one channel-native post in the owner's voice; the credit line is appended. */
-export async function adaptArticle(articleId: string, channel: Channel): Promise<{ text: string; generation: Generation } | null> {
-  const src = await articleSource(articleId);
-  if (!src) return null;
+export async function adaptArticle(articleId: string, channel: Channel, angle?: string): Promise<{ text: string; generation: Generation } | null> {
+  const base0 = await articleSource(articleId);
+  if (!base0) return null;
+  const src = { ...base0, angle };
   const p = PROFILES[channel];
   const learn = await learning(channel).catch(() => ({ edits: [], published: [] }));
   const { system, user } = buildPrompt(p, src, learn);
@@ -112,10 +115,11 @@ export async function adaptArticle(articleId: string, channel: Channel): Promise
 }
 
 /** Saves one post as a draft. */
-export async function createPost(articleId: string, channel: Channel, auto: boolean) {
+export async function createPost(articleId: string, channel: Channel, auto: boolean, pick?: { angle?: string; reason?: string }) {
   const a = await db.query.articles.findFirst({ where: eq(schema.articles.id, articleId) });
   if (!a) return null;
-  const out = await adaptArticle(a.id, channel);
+  const out = await adaptArticle(a.id, channel, pick?.angle);
+  if (out && pick) out.generation = { ...out.generation, angle: pick.angle, pickReason: pick.reason };
   if (!out) return null;
   const [d] = await db.insert(schema.publicationDrafts).values({
     channel, language: PROFILES[channel].language, title: a.headline, body: out.text,
@@ -140,29 +144,28 @@ export async function writeEditionPosts(editionDate: string, opts: { jobRunId?: 
   const arts = all.map((a) => ({ ...a, channels: postChannels(cfgOf(a.agentId), { topics: a.topics ?? [], text: [a.headline, a.dek ?? "", ...a.body.map((b) => b.text)].join(" ") }) }))
     .filter((a) => a.channels.length);
   if (!arts.length) return { articles: 0, created: 0, skipped: 0, templates: 0, costUsd: 0, readingOnly: all.length };
-  // LinkedIn gets one post a day: the edition's lead story if it may go to LinkedIn, otherwise the first such article
-  // in editor order (ORBIX first), so the daily LinkedIn post is always about technology.
-  const ed = await db.query.editions.findFirst({ where: eq(schema.editions.editionDate, editionDate), orderBy: [desc(schema.editions.isCurrent), desc(schema.editions.version)] });
-  const forLinkedIn = arts.filter((a) => a.channels.includes("linkedin"));
-  const rank = (id: string) => AGENT_ORDER.indexOf(id) + 1 || 99;
-  const leadId = forLinkedIn.find((a) => a.id === ed?.leadArticleId)?.id ?? [...forLinkedIn].sort((a, b) => rank(a.agentId) - rank(b.agentId))[0]?.id;
+  // Channels that already have posts for this edition keep them (a retry only fills the gaps).
   const existing = await db.select({ a: schema.publicationDrafts.originArticleId, c: schema.publicationDrafts.channel }).from(schema.publicationDrafts)
-    .where(inArray(schema.publicationDrafts.originArticleId, arts.map((a) => a.id)));
-  const have = new Set(existing.map((e) => `${e.a}:${e.c}`));
-  const jobs = arts.flatMap((a) => a.channels.filter((c) => c !== "linkedin" || a.id === leadId).map((c) => ({ articleId: a.id, channel: c })))
-    .filter((j) => !have.has(`${j.articleId}:${j.channel}`));
-  let created = 0; let templates = 0; let cost = 0; const failed: string[] = [];
+    .where(inArray(schema.publicationDrafts.originArticleId, all.map((a) => a.id)));
+  const done = new Set(existing.map((e) => e.c));
+  const todo = CHANNELS.filter((c) => !done.has(c));
+  const ed = await db.query.editions.findFirst({ where: eq(schema.editions.editionDate, editionDate), orderBy: [desc(schema.editions.isCurrent), desc(schema.editions.version)] });
+  // The channel editor picks different stories and angles per channel: depth for LinkedIn, an edge for X,
+  // something worth forwarding for the minders chat.
+  const plan = todo.length ? await planChannels(arts, todo, ed?.leadArticleId ?? null, opts.jobRunId) : { picks: [], costUsd: 0 };
+  const jobs = plan.picks;
+  let created = 0; let templates = 0; let cost = plan.costUsd; const failed: string[] = [];
   const queue = [...jobs];
   await Promise.all(Array.from({ length: opts.concurrency ?? 9 }, async () => {
     for (let j = queue.shift(); j; j = queue.shift()) {
       try {
-        const d = await createPost(j.articleId, j.channel, true);
+        const d = await createPost(j.articleId, j.channel, true, { angle: j.angle, reason: j.reason });
         if (d) { created++; if (d.generation?.mode === "template") templates++; cost += d.generation?.costUsd ?? 0; }
       } catch (e) { failed.push(`${j.channel}: ${(e as Error).message.slice(0, 200)}`); }
     }
   }));
   if (failed.length) await log("warn", "posts", `${failed.length} posts failed`, { failed }, opts.jobRunId);
-  return { articles: arts.length, readingOnly: all.length - arts.length, created, skipped: have.size, templates, failed: failed.length, costUsd: cost };
+  return { articles: arts.length, readingOnly: all.length - arts.length, planned: jobs.length, created, skippedChannels: [...done], templates, failed: failed.length, costUsd: cost };
 }
 
 const TECH_TOPICS = new Set(["ai", "technology", "software", "infrastructure", "incidents"]);
@@ -184,4 +187,62 @@ export function postChannels(cfg: Pick<AgentConfig, "publishing"> | undefined, a
   const { mode, channels } = cfg.publishing;
   if (mode === "never" || (mode === "tech_only" && !isTechRelated(a))) return [];
   return CHANNELS.filter((c) => channels.includes(c));
+}
+
+type PlanArticle = { id: string; agentId: string; headline: string; dek: string | null; body: { text: string }[]; channels: Channel[] };
+export type ChannelPick = { articleId: string; channel: Channel; angle?: string; reason?: string };
+const PICK_LIMIT: Record<Channel, number> = { linkedin: 1, x: 3, telegram: 2 };
+
+export const PLAN_SYSTEM = `You are the channel editor of minders News. The N4U[42] editors have written today's articles. You decide which stories go to which channel, and the angle for each — so that LinkedIn, X and Telegram get different, channel-native posts, not one story told three times.
+
+Channels and what earns a place:
+- linkedin (exactly 1): the story with the most depth for colleagues who build, buy or regulate AI — real consequences for companies, AI procurement, developers or regulators. Prefer a strategic shift over an incremental update. Angle: the one implication the analysis should be built around.
+- x (up to 3): stories with the sharpest edge — a surprising number, a contrast, an irony, a quiet catch that makes people stop scrolling. Angle: the twist in a few words.
+- telegram (0–2): what members of minders — AI engineers, product people and founders in Astana — would actually forward or discuss: new models and tools they can try, practical techniques, benchmarks, open releases, incidents with a lesson, things that change cost or access, Kazakhstan/Central Asia relevance. Skip pure corporate, finance or policy news unless it changes what builders can do. Return none rather than something weak. Angle: why minders should care, in one sentence.
+
+Rules: give the same story to all three channels only if it is clearly the day's single biggest story. Base angles only on the article text. Use article ids exactly as given.
+Return ONLY JSON: {"linkedin":[{"id":"…","angle":"…","reason":"…"}],"x":[…],"telegram":[…]}`;
+
+/** Fallback without a model: lead story to LinkedIn and Telegram, up to two stories to X, in editor order. */
+function fallbackPlan(arts: PlanArticle[], todo: Channel[], leadId: string | null): ChannelPick[] {
+  const rank = (id: string) => AGENT_ORDER.indexOf(id) + 1 || 99;
+  const sorted = [...arts].sort((a, b) => (a.id === leadId ? -1 : b.id === leadId ? 1 : rank(a.agentId) - rank(b.agentId)));
+  return todo.flatMap((c) => sorted.filter((a) => a.channels.includes(c)).slice(0, c === "x" ? 2 : 1).map((a) => ({ articleId: a.id, channel: c })));
+}
+
+/** Validates a model plan against eligible articles and per-channel limits. */
+export function parsePlan(raw: unknown, arts: PlanArticle[], todo: Channel[]): ChannelPick[] {
+  const byId = new Map(arts.map((a) => [a.id, a]));
+  const out: ChannelPick[] = [];
+  const obj = (raw ?? {}) as Record<string, unknown>;
+  for (const c of todo) {
+    const list = Array.isArray(obj[c]) ? (obj[c] as Record<string, unknown>[]) : [];
+    const seen = new Set<string>();
+    for (const p of list) {
+      const id = typeof p?.id === "string" ? p.id.trim() : "";
+      const a = byId.get(id);
+      if (!a || !a.channels.includes(c) || seen.has(id)) continue;
+      seen.add(id);
+      out.push({ articleId: id, channel: c, angle: typeof p.angle === "string" ? p.angle.slice(0, 400) : undefined, reason: typeof p.reason === "string" ? p.reason.slice(0, 300) : undefined });
+      if (seen.size >= PICK_LIMIT[c]) break;
+    }
+  }
+  return out;
+}
+
+async function planChannels(arts: PlanArticle[], todo: Channel[], leadId: string | null, jobRunId?: string): Promise<{ picks: ChannelPick[]; costUsd: number }> {
+  const { provider, model } = resolveModel(DEFAULT_PROVIDER, DEFAULT_MODEL);
+  if (!provider.available().ok || provider.kind === "manual") return { picks: fallbackPlan(arts, todo, leadId), costUsd: 0 };
+  const list = arts.map((a) => `## id: ${a.id} · editor ${a.agentId.toUpperCase()}${a.id === leadId ? " · LEAD STORY" : ""} · may go to: ${a.channels.join(", ")}\n${a.headline}\n${a.dek ?? ""}\n${clip(a.body.map((b) => b.text).join(" "), 900)}`).join("\n\n");
+  try {
+    const res = await provider.generate({ model, system: PLAN_SYSTEM, user: `Channels to plan today: ${todo.join(", ")}\n\n# TODAY'S ARTICLES\n${list}`, temperature: 0.3, maxTokens: 2000, json: true, runId: `posts-plan-${createHash("sha256").update(list).digest("hex").slice(0, 12)}` });
+    const picks = parsePlan(extractJson(res.text), arts, todo);
+    const cost = estimateCost(res.model, res.inputTokens ?? 0, res.outputTokens ?? 0) ?? 0;
+    // A channel the model left empty: LinkedIn and X always get something; Telegram may stay empty on purpose.
+    const missing = todo.filter((c) => c !== "telegram" && !picks.some((p) => p.channel === c));
+    return { picks: [...picks, ...fallbackPlan(arts, missing, leadId)], costUsd: cost };
+  } catch (e) {
+    await log("warn", "posts:plan", "Channel plan failed, using fallback", { error: (e as Error).message.slice(0, 300) }, jobRunId);
+    return { picks: fallbackPlan(arts, todo, leadId), costUsd: 0 };
+  }
 }

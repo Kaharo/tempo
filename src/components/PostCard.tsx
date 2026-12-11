@@ -30,6 +30,7 @@ export default function PostCard({ d, job, showTitle = true }: { d: Draft; job?:
         </span>
         <span className={`tag${d.status === "published" ? " solid" : ""}`}>{POST_STATUS[d.status]}</span>
       </div>
+      {(g?.angle || g?.pickReason) && <p className="cap" style={{ margin: "2px 0 6px" }}>Почему в {prof.label}: {g.pickReason ?? g.angle}</p>}
       {showTitle && <h3 style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.015em", lineHeight: 1.35, margin: "4px 0 4px" }}>{d.title ?? "Без названия"}</h3>}
       <div className="post-grid">
         <div className="post-text" style={{ whiteSpace: "pre-wrap", fontSize: 15.5, lineHeight: 1.55, margin: "12px 0", color: "var(--ink)" }}>{d.body}</div>
