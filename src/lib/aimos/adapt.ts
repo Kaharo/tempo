@@ -6,6 +6,7 @@ import { extractJson } from "@/lib/agents/output";
 import { log } from "@/lib/log";
 import { AGENT_KICKER } from "@/lib/home";
 import { AGENT_ORDER, listAgentIds, loadAgent, refreshAgentOverrides, type AgentConfig } from "@/lib/agents/config";
+import { loadSources, verifyPost, type FactCheck } from "./verify";
 import { CHANNELS, PROFILES, assembleLinkedIn, cleanExample, buildPrompt, checkLinkedInParts, checkPost, cleanImage, signature, templatePost, type Channel, type DraftSource, type ImageSpec, type LinkedInParts, type Learning } from "./channels";
 
 export type Generation = {
@@ -17,6 +18,8 @@ export type Generation = {
   learnedFrom?: { edits: number; published: number };
   /** Why the channel editor picked this story for this channel, and the angle the post is built on. */
   angle?: string; pickReason?: string;
+  /** Guardrail: independent check of the post against the original sources. */
+  factCheck?: FactCheck;
   /** Legacy (v0.2): optional owner note. */
   authorNote?: string;
   warnings: string[]; image: ImageSpec;
@@ -120,6 +123,11 @@ export async function createPost(articleId: string, channel: Channel, auto: bool
   if (!a) return null;
   const out = await adaptArticle(a.id, channel, pick?.angle);
   if (out && pick) out.generation = { ...out.generation, angle: pick.angle, pickReason: pick.reason };
+  if (out) {
+    // Guardrail: every post is checked against the original sources before the owner sees a Recommend button.
+    const fc = await verifyPost(out.text, await loadSources(a.citations.map((c) => c.sourceItemId)));
+    out.generation = { ...out.generation, factCheck: fc, costUsd: (out.generation.costUsd ?? 0) + (fc.costUsd ?? 0) };
+  }
   if (!out) return null;
   const [d] = await db.insert(schema.publicationDrafts).values({
     channel, language: PROFILES[channel].language, title: a.headline, body: out.text,

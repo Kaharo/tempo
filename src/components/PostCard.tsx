@@ -4,6 +4,7 @@ import { fmtDate } from "@/components/ui";
 import { createChannelDraft, notRecommendPost, recommendPost, saveDraft } from "@/app/(app)/publications/actions";
 import { CHANNELS, PROFILES, type Channel } from "@/lib/aimos/channels";
 import { channelState } from "@/lib/publish";
+import { publishable } from "@/lib/aimos/verify";
 import ShareDraft from "@/components/ShareDraft";
 import PendingButton from "@/components/PendingButton";
 
@@ -21,6 +22,8 @@ export default function PostCard({ d, job, showTitle = true }: { d: Draft; job?:
   const g = d.generation;
   const st = channelState(ch);
   const pending = d.status === "draft" || d.status === "in_review";
+  const fc = g?.factCheck;
+  const ok = publishable(fc);
   return (
     <li className="post" id={`d-${d.id}`}>
       <div className="post-h">
@@ -38,10 +41,11 @@ export default function PostCard({ d, job, showTitle = true }: { d: Draft; job?:
         <div className="post-acts">
           {pending && (
             <div className="decide">
-              <form action={recommendPost}><input type="hidden" name="id" value={d.id} /><PendingButton label={`👍 Рекомендую · ${prof.label}`} pendingLabel="Публикую…" variant="grad" /></form>
+              {ok && <form action={recommendPost}><input type="hidden" name="id" value={d.id} /><PendingButton label={`👍 Рекомендую · ${prof.label}`} pendingLabel="Публикую…" variant="grad" /></form>}
               <form action={notRecommendPost}><input type="hidden" name="id" value={d.id} /><PendingButton label="👎 Не рекомендую" pendingLabel="…" variant="ghost" /></form>
             </div>
           )}
+          {fc && <FactCheckNote fc={fc} pending={pending} />}
           <Outcome d={d} job={job ?? null} label={prof.label} connected={st.ok} manual={!!st.manual} missing={st.missing} />
         </div>
       </div>
@@ -80,4 +84,16 @@ function Outcome({ d, job, label, connected, manual, missing }: { d: Draft; job:
   }
   if (d.status === "rejected") return <p className="cap">Не рекомендовано — редакторы учтут это в следующих постах.</p>;
   return null;
+}
+
+function FactCheckNote({ fc, pending }: { fc: NonNullable<NonNullable<Draft["generation"]>["factCheck"]>; pending: boolean }) {
+  if (fc.status === "passed") return <p className="cap">Факты сверены с первоисточниками ({fc.sources}){fc.issues.length ? <> · {fc.issues.join("; ")}</> : null}</p>;
+  if (fc.status === "owner") return <p className="cap">Текст изменён вами — автоматическая проверка фактов к нему не применялась.</p>;
+  return (
+    <div className="cap warn" style={{ display: "flex", flexDirection: "column", gap: 4, margin: "4px 0 8px" }}>
+      <b>{fc.status === "failed" ? "Не прошёл проверку фактов — публиковать нельзя:" : "Факты не проверены — публиковать нельзя:"}</b>
+      {fc.issues.map((x, i) => <span key={i}>— {x}</span>)}
+      {pending && <span>Исправьте текст в «Править текст» или нажмите «Не рекомендую».</span>}
+    </div>
+  );
 }

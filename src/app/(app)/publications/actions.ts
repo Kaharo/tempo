@@ -28,7 +28,10 @@ export async function saveDraft(form: FormData) {
     await db.insert(schema.voiceEdits).values({ draftId: d.id, channel: d.channel, language: d.language, agentId: d.generation.agentId ?? null, before: d.body, after: body });
   }
   // Any edit creates a new version and voids review state: approvals are bound to a version.
-  await db.update(schema.publicationDrafts).set({ body, channel, language: channel === "telegram" ? "ru" : "en", version: changed ? d.version + 1 : d.version, status: changed ? "draft" : d.status, updatedAt: new Date() }).where(eq(schema.publicationDrafts.id, id));
+  await db.update(schema.publicationDrafts).set({ body, channel, language: channel === "telegram" ? "ru" : "en", version: changed ? d.version + 1 : d.version, status: changed ? "draft" : d.status,
+    // The owner rewrote the text himself: the fact check of the old text no longer applies, responsibility is his.
+    ...(changed && d.generation?.factCheck ? { generation: { ...d.generation, factCheck: { status: "owner" as const, issues: [], sources: d.generation.factCheck.sources } } } : {}),
+    updatedAt: new Date() }).where(eq(schema.publicationDrafts.id, id));
   revalidatePath("/publications"); revalidatePath("/aimos");
 }
 

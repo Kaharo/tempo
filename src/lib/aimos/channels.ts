@@ -95,6 +95,7 @@ Hard rules:
 - Your "Interpretation" is your analysis: you may state a clear position built on it, but forecasts stay conditional ("if…") and get no time horizons the sources don't give. The Unknowns are often the real story — use them.
 - The examples use first person because they are Kanat's own stories. Never invent his experiences, team, projects, meetings, experiments or reactions ("we tried", "my team", "мы с командой").
 - No placeholders, no notes to the author, no square brackets. Do not write the credit line yourself.
+- One post, one story. If your article covers two separate events (e.g. a company release and an unrelated research paper), say plainly that they are two different things and never attribute to one what the sources say about the other. An independent fact-checker compares your post with the original sources; a post that merges stories or changes a number is blocked.
 - Banned: generic sentences that would fit any news story; clichés (${BANNED.slice(0, 12).join(", ")} and similar).
 - Respect the character limit strictly.
 

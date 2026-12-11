@@ -115,3 +115,23 @@ describe("card example (infographic)", () => {
     expect(cleanExample(null)).toBeNull();
   });
 });
+
+import { parseVerdict, publishable } from "@/lib/aimos/verify";
+describe("fact-check guardrail", () => {
+  it("fails a post on any error and blocks publishing", () => {
+    const fc = parseVerdict({ errors: ["Grafana и ATLAS — разные новости, в посте они слиты в одну"], warnings: [] }, 2);
+    expect(fc.status).toBe("failed");
+    expect(publishable(fc)).toBe(false);
+  });
+  it("passes a clean post, keeps warnings for the owner", () => {
+    const fc = parseVerdict({ errors: [], warnings: ["150 баллов на Hacker News"] }, 2);
+    expect(fc).toEqual({ status: "passed", issues: ["не подтверждено источниками: 150 баллов на Hacker News"], sources: 2 });
+    expect(publishable(fc)).toBe(true);
+  });
+  it("treats an unreadable answer as unchecked and blocks; owner-edited and legacy posts are allowed", () => {
+    expect(publishable(parseVerdict("oops", 1))).toBe(false);
+    expect(publishable({ status: "unchecked", issues: [], sources: 0 })).toBe(false);
+    expect(publishable({ status: "owner", issues: [], sources: 1 })).toBe(true);
+    expect(publishable(undefined)).toBe(true);
+  });
+});
