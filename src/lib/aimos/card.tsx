@@ -51,15 +51,20 @@ export async function renderCard(c: CardInput) {
 
   // Figure block: its height drives the dot grid, so both blocks are equally tall.
   const small = px(34);
-  const hasGrid = !!fig && fig.share !== null && fig.dots !== null;
+  const ratio = fig?.ratio ?? null;
+  const hasGrid = !!fig && ((fig.share !== null && fig.dots !== null) || !!ratio);
   const gridMax = px(wide ? 300 : 350);
   const textCol = hasGrid ? inner - gridMax - px(72) : inner;
   const valueSize = fig ? Math.min(px(wide ? 210 : 250), Math.floor(textCol / (fig.value.length * 0.66))) : 0;
   const blockH = Math.round(small * 1.2) * 2 + px(14) + valueSize;
-  const D = Math.floor(Math.min(gridMax, blockH) / 13.96);
+  // A percentage is a 10×10 grid; "4 из 8" is its own small grid of large dots.
+  const cols = ratio ? (ratio.m <= 5 ? ratio.m : Math.ceil(ratio.m / (ratio.m <= 10 ? 2 : 4))) : 10;
+  const rows = ratio ? Math.ceil(ratio.m / cols) : 10;
+  const D = Math.floor(Math.min(gridMax / (cols * 1.44 - 0.44), Math.min(gridMax, blockH) / (rows * 1.44 - 0.44), px(84)));
   const G = Math.round(D * 0.44);
+  const cells = ratio ? ratio.m : 100;
   const colored = fig && fig.share !== null ? (fig.dots === "removed" ? 100 - fig.share : fig.share) : 0;
-  const isOn = (i: number) => (fig?.dots === "removed" ? i >= 100 - colored : i < colored);
+  const isOn = (i: number) => (ratio ? i < ratio.n : fig?.dots === "removed" ? i >= 100 - colored : i < colored);
 
   // Comparison rows: 25 dots per row, each dot is 4% (at least one dot).
   const cd = Math.floor((inner - px(250)) / 25 / 1.45);
@@ -83,9 +88,9 @@ export async function renderCard(c: CardInput) {
           {fig && (
             <div style={{ display: "flex", justifyContent: hasGrid && !wide ? "space-between" : "flex-start", gap: wide ? px(110) : 0, alignItems: "center" }}>
               {hasGrid && (
-                <div style={{ display: "flex", flexWrap: "wrap", width: 10 * D + 9 * G, gap: G }}>
-                  {Array.from({ length: 100 }, (_, i) => (
-                    <div key={i} style={{ display: "flex", width: D, height: D, borderRadius: 9999, background: isOn(i) ? tone(fig.dots === "removed" ? i - (100 - colored) : i % 10, fig.dots === "removed" ? colored : 10) : DOT }} />
+                <div style={{ display: "flex", flexWrap: "wrap", width: cols * D + (cols - 1) * G, gap: G }}>
+                  {Array.from({ length: cells }, (_, i) => (
+                    <div key={i} style={{ display: "flex", width: D, height: D, borderRadius: 9999, background: isOn(i) ? (ratio ? tone(i, ratio.n) : tone(fig.dots === "removed" ? i - (100 - colored) : i % 10, fig.dots === "removed" ? colored : 10)) : DOT }} />
                   ))}
                 </div>
               )}

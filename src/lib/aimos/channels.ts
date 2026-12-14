@@ -103,7 +103,7 @@ ${p.id === "linkedin" ? `{ "title": "…", "text": "…", "links": [{ "label": "
 
 THE CARD (the picture of the post — a reader must get it at a glance; it carries ONE idea, never a wall of text):
 - "headline": the title for the card, ≤ 26 characters so it stays on one line, in the post language ("ИИ научили разбирать логи").
-- Use "figure" when the story has one key number. It is read as one phrase: lead / value / tail — "Объём логов сократился на" / "98%" / "после сворачивания в шаблоны". Write "сократился на 98%", never "−98%". "dots": "removed" when the number is a reduction (98% removed, 2 dots stay), "share" when it is a part of a whole, null when it is not a percentage.
+- Use "figure" when the story has one key number. It is read as one phrase: lead / value / tail — "Объём логов сократился на" / "98%" / "после сворачивания в шаблоны". Write "сократился на 98%", never "−98%". "dots": "removed" when the number is a reduction (98% removed, 2 dots stay), "share" when it is a part of a whole, null when it is not a percentage. A count out of a small total is written "4 из 8" ("4 of 8" in English) and is drawn as 8 dots with 4 in colour.
 - Use "compare" instead when the story is a comparison of shares (30% do X, 70% do Y, 1% do Z): 2–4 items, each with a percentage and a label of ≤ 6 words.
 - "note": how a journalist attributes a number that the source reports about itself — "По заявлению авторов исследования ATLAS (arXiv, декабрь 2026)", "По данным опроса …". Null if the number is an official fact.
 - Every number is copied exactly from the article. No number in the article → "figure": null and "compare": null.`;
@@ -146,7 +146,7 @@ ${cits}`;
 }
 
 /** One key number, read as a phrase: lead / value / tail. `share` is set for a percentage and drives the 10×10 dot grid. */
-export type CardFigure = { lead: string; value: string; tail: string; share: number | null; dots: "removed" | "share" | null; note: string | null };
+export type CardFigure = { lead: string; value: string; tail: string; share: number | null; dots: "removed" | "share" | null; note: string | null; /** "4 из 8" / "4 of 8": drawn as 8 dots with 4 in colour. */ ratio?: { n: number; m: number } | null };
 /** A comparison of shares: rows of dots, one row per value. */
 export type CardCompare = { items: { value: string; label: string; share: number }[]; note: string | null };
 export type ImageSpec = {
@@ -233,6 +233,7 @@ const inArticle = (value: string, src: DraftSource) => {
   return !!d && (all.includes(value) || digits(all).includes(d));
 };
 const pct = (v: string) => { const m = v.match(/^(\d{1,3})(?:[.,]\d+)?\s?%$/); const n = m ? Number(m[1]) : NaN; return n >= 1 && n <= 99 ? n : null; };
+const ratioOf = (v: string) => { const m = v.match(/^(\d{1,2})\s(?:из|of)\s(\d{1,2})$/i); const n = m ? Number(m[1]) : NaN, t = m ? Number(m[2]) : NaN; return m && t >= 2 && t <= 20 && n >= 0 && n <= t ? { n, m: t } : null; };
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** Card spec from the model's answer. A number stays only if it is really in the article; "−98%" becomes "98%". */
@@ -245,7 +246,7 @@ export function cleanImage(raw: Record<string, unknown> | undefined, src: DraftS
     if (value && inArticle(value, src)) {
       const share = pct(value);
       const dots = share === null ? null : f.dots === "removed" ? "removed" : "share";
-      spec.figure = { lead: str(f.lead, 34), value, tail: str(f.tail, 34), share, dots, note: str(f.note, 90).replace(/^\*\s*/, "") || null };
+      spec.figure = { lead: str(f.lead, 34), value, tail: str(f.tail, 34), share, dots, note: str(f.note, 90).replace(/^\*\s*/, "") || null, ratio: ratioOf(value) };
     }
   }
   const c = (r.compare ?? null) as Record<string, unknown> | null;

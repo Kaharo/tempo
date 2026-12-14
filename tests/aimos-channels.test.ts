@@ -55,7 +55,9 @@ describe("AIMos channel checks", () => {
   it("keeps a card figure only if the number is in the article, and never writes a minus", () => {
     const src2 = { ...src, facts: [...src.facts, "Сворачивание в шаблоны сократило объём логов на 98%.", "30% компаний используют открытые модели, 70% — внешние."] };
     const f = cleanImage({ headline: "h", figure: { lead: "Объём логов сократился на", value: "−98%", tail: "после сворачивания в шаблоны", dots: "removed", note: "* По заявлению авторов" } }, src2, PROFILES.linkedin).figure;
-    expect(f).toEqual({ lead: "Объём логов сократился на", value: "98%", tail: "после сворачивания в шаблоны", share: 98, dots: "removed", note: "По заявлению авторов" });
+    expect(f).toEqual({ lead: "Объём логов сократился на", value: "98%", tail: "после сворачивания в шаблоны", share: 98, dots: "removed", note: "По заявлению авторов", ratio: null });
+    const src3 = { ...src, facts: [...src.facts, "В 4 из 8 видов сбоев команда выполняется всегда."] };
+    expect(cleanImage({ headline: "h", figure: { lead: "l", value: "4 из 8", tail: "t" } }, src3, PROFILES.linkedin).figure).toMatchObject({ value: "4 из 8", share: null, ratio: { n: 4, m: 8 } });
     expect(cleanImage({ headline: "h", figure: { lead: "l", value: "$40B", tail: "t" } }, src2, PROFILES.linkedin).figure).toBeNull();
     expect(cleanImage({ headline: "h", figure: { lead: "рост", value: "50", tail: "раз" } }, src2, PROFILES.telegram).figure).toMatchObject({ value: "50", share: null, dots: null });
     const c = cleanImage({ headline: "h", compare: { items: [{ value: "30%", label: "открытые модели" }, { value: "70%", label: "внешние" }, { value: "12%", label: "нет в статье" }] } }, src2, PROFILES.linkedin).compare;
