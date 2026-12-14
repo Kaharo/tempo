@@ -1,4 +1,4 @@
-import { VOICE_EXAMPLES, VOICE_RULES } from "./voice";
+import { NEWS_EXAMPLE, NEWS_RULES } from "./voice";
 
 /**
  * AIMos channel profiles. One article → one native draft per channel.
@@ -10,7 +10,7 @@ export const CHANNELS: Channel[] = ["linkedin", "telegram", "x"];
 export type ChannelProfile = {
   id: Channel;
   label: string;
-  language: "en" | "ru" | "en-ru";
+  language: "en" | "ru";
   /** Hard limit checked before saving. */
   maxChars: number;
   /** Target range the model is asked for. */
@@ -21,43 +21,50 @@ export type ChannelProfile = {
 
 export const PROFILES: Record<Channel, ChannelProfile> = {
   linkedin: {
-    // News of the day: one bilingual post (EN, then RU) — the owner's format approved on 2026-11-30 (FCC / Starmind, A-005).
-    id: "linkedin", label: "LinkedIn", language: "en-ru", maxChars: 3000, targetChars: [1100, 1900],
+    // The approved standard (11 Dec 2026, ORBIX «ИИ научили разбирать логи»): one explanatory news post a day, Russian only.
+    id: "linkedin", label: "LinkedIn", language: "ru", maxChars: 3000, targetChars: [1500, 2300],
     // Square: portrait 4:5 gets cropped top and bottom in feed previews.
     image: { width: 1200, height: 1200 },
-    brief: `LinkedIn news post of the day, written twice: first in English, then the same post in Russian. Short and interesting, like example A-005. Readers are colleagues and AI practitioners.
-Return the parts separately (the code assembles the post and adds one "Sources:" line and the credit line once at the very end):
-- "title_en": the headline, ≤ 9 words, two short halves — the fact, then the question or catch ("A million AI satellites approved. What's the cost?").
-- "title_ru": the same headline in Russian, natural, not word-for-word ("Миллион ИИ-спутников одобрен. Какова цена?").
-- "en": 4–5 short paragraphs, 380–750 characters in total:
-  1. The fact with the key number. Spell out every organisation or acronym on first mention and say in a few words what it does ("The US Federal Communications Commission (FCC), the regulator that licenses satellites and spectrum, …").
-  2. One or two facts that make it concrete (what's new, how big) — claims as the organisation's or outlet's claims.
-  3. The logic in plain words: why anyone is doing this ("The pitch makes sense: …").
-  4. The turn: "However!" and what nobody has disclosed — concrete unknowns from the article.
-  5. One closing line: what everyone seems to forget (the price, the risk, the missing detail). A short observation, not a joke, not a moral.
-- "ru": the same post in Russian, adapted, not a literal translation; the turn is «Однако!». Same facts, same order. Acronyms spelled out in Russian on first mention («Федеральная комиссия по связи США (FCC) — регулятор, который…»).
-No emojis. No hashtags. No URLs. No "Sources" line, no credit line — they are added after.`,
+    brief: `LinkedIn news post of the day, in Russian only. Readers are mixed: curious non-engineers who want to understand the technology (think Popular Mechanics / Popular Science — it must never read like voodoo), and strong engineers who treat the post as news and want pointers to go and look for themselves.
+Return the parts separately (the code adds the "Подробнее:" links, one "Sources:" line and the credit line):
+- "title": ≤ 10 words, the fact stated plainly; a colon and a short second half is fine ("ИИ научили разбирать логи: две работы за одну неделю"). No question, no teaser.
+- "text": 1,300–2,200 characters of short paragraphs, in this order:
+  1. The basics in everyday words: what the thing is, with a comparison a non-engineer gets ("Логи — это дневник сервера…").
+  2. How it is done today and where that stops working.
+  3. What is new: who published or released what, and when. Explain how it works with one concrete example (a tiny before → after). An illustrative example is fine if it is clearly an example and claims nothing new about the product.
+  4. The numbers, attributed ("По данным авторов, …"). Every technical term or metric is explained in the same sentence or the next one — including what the number means in practice.
+  5. Who the company or team is: one sentence on what they were known for before this.
+  6. One paragraph starting "Что стоит учитывать:" — the limits and what is not confirmed (self-reported results, research-only status, what the sources do not disclose).
+- "links": 1–3 items { "label": "what it is, 2–5 words (Статья ATLAS, Релиз Grafana O11y-1 Flash)", "ref": the number of the source in the Sources list }. Primary sources first.
+Professional, calm tone. No «Однако!», no rhetorical turns, no closing quip or moral, no «Кто хочет глубже», no first person. No emojis, no hashtags, no URLs in the text, no "Sources" line, no credit line.`,
   },
   telegram: {
-    // News for the minders community chat, posted by the bot as soon as the owner taps "Recommend".
-    id: "telegram", label: "Telegram", language: "ru", maxChars: 1000, targetChars: [350, 750],
+    // For the minders community chat (AI builders in Astana), posted by the bot after the owner's 👍.
+    id: "telegram", label: "Telegram", language: "ru", maxChars: 1000, targetChars: [400, 800],
     image: { width: 1280, height: 1280 },
-    brief: `Короткая AI-новость для чата сообщества minders на русском. Тон — информативный, как у новостной ленты: факты, без шуток, без оценок, без эмодзи, без вопросов к читателям. Публикует бот, подписью к картинке — до 950 знаков вместе со ссылкой (подпись редактора добавится после).
+    brief: `Новость для чата сообщества minders — инженеры, продакты и фаундеры в Астане, которые сами строят с AI. Пишите так, как коллега делится находкой в чате: по-русски, просто и по делу, без шуток ради шуток, без эмодзи, без канцелярита. Цель — чтобы новость захотелось переслать или обсудить.
+До 950 знаков вместе со ссылкой (идёт подписью к картинке; подпись редактора добавится после).
 Форма:
-1. Первая строка — что произошло, с главной цифрой. Организации и аббревиатуры расшифровать при первом упоминании.
-2. Пустая строка, затем 2–3 предложения: детали и почему это важно — только то, что есть в статье.
-3. Если в статье есть важное неизвестное — одно предложение «Не раскрыто: …».
-4. Последняя строка: «Источник: » + один URL первоисточника из списка.
+1. Первая строка — суть: что вышло или что произошло, с названием и главной цифрой. Аббревиатуры расшифровать.
+   Если тема техническая — сразу одно простое объяснение и маленький пример «было → стало» (иллюстрация, без новых фактов о продукте).
+2. «Что это значит для тех, кто строит с AI:» — 1–2 предложения практического смысла: что теперь можно сделать, что подешевело, что сломалось, какой риск появился. Только из статьи.
+3. Если в статье есть то, что можно посмотреть или попробовать (релиз, открытая модель, инструмент, исследование, разбор инцидента) — строка «Что посмотреть: …» коротко.
+4. Если важное не раскрыто — «Не раскрыто: …» одним предложением.
+5. Последняя строка: «Источник: » + один URL первоисточника из списка.
 Никаких плейсхолдеров, квадратных скобок, ссылок вида [1], хэштегов, markdown-разметки.`,
   },
   x: {
-    id: "x", label: "X", language: "en", maxChars: 280, targetChars: [140, 235],
+    id: "x", label: "X", language: "en", maxChars: 280, targetChars: [120, 235],
     image: { width: 1600, height: 900 },
-    brief: `Short news post for X in English. Informative, neutral tone, like a wire headline expanded: no jokes, no opinions, no emojis, no questions, no hashtags.
-Max 235 characters (a credit line is added after). One or two sentences: what happened, with the key number, and the one detail that matters most (or what is still undisclosed). Spell out organisations on first mention when the acronym alone is unclear ("US regulator FCC").
+    brief: `Post for X in English with an edge. Max 235 characters (a credit line is added after).
+Lead with the sharpest thing in the story — a surprising number, a contrast, an irony or a quiet catch — and land it in the second sentence. Shape: "<the fact with its number>. <the twist: what doesn't add up, what nobody said, the consequence people will feel>."
+Dry wit is welcome when it comes straight from the facts; one short question is allowed only as the catch at the end. Never invent, never exaggerate, no hype words, no emojis, no hashtags, no "BREAKING".
+Style only (do not reuse facts): "SpaceX just got permission for up to 1,000,000 AI satellites. The cost of a teraflop in orbit? Not in the filing." · "OpenAI let agents pay on your behalf. The liability, it seems, stays with you."
 No URL — a post with a link costs much more on the X API.`,
   },
 };
+
+const IMAGE_SHAPE = `{ "headline": "…", "figure": null or { "lead": "≤ 30 chars", "value": "98%", "tail": "≤ 30 chars", "dots": "removed" | "share" | null, "note": "…" or null }, "compare": null or { "items": [{ "value": "30%", "label": "…" }], "note": "…" or null } }`;
 
 export const BANNED = [
   // EN
@@ -68,7 +75,7 @@ export const BANNED = [
   "становится инструментом", "меняет правила игры", "новая реальность", "это сигнал", "стоит отметить", "важно понимать", "таким образом",
 ];
 
-export type DraftSource = { headline: string; dek: string | null; body: string[]; facts: string[]; interpretation: string[]; uncertainties: string[]; citations: { ref: number; publisher: string; title: string; url: string; publishedAt: string | null }[]; editor: string; section: string; editionDate: string; editorBrief?: string };
+export type DraftSource = { headline: string; dek: string | null; body: string[]; facts: string[]; interpretation: string[]; uncertainties: string[]; citations: { ref: number; publisher: string; title: string; url: string; publishedAt: string | null }[]; editor: string; section: string; editionDate: string; editorBrief?: string; /** The channel editor's angle for this channel (why this story was picked here). */ angle?: string };
 
 export type Learning = { edits: { before: string; after: string }[]; published: string[]; rejected?: string[] };
 
@@ -81,28 +88,25 @@ export function buildPrompt(p: ChannelProfile, src: DraftSource, learn: Learning
   const system = `You are ${src.editor}, an editor of the N4U[42] newsroom at minders News. You write a ready-to-publish post for ONE channel of Kanat (Kana), an AI and digital-transformation practitioner in Astana who runs the minders AI community.
 The post goes out under his account exactly as you write it, with a credit line "prepared by ${src.editor}" added automatically. So: write in his minders voice, build it on your own verified article, and never leave anything for him to fill in.
 
-${p.id === "linkedin" ? `${VOICE_RULES}\n\n${VOICE_EXAMPLES}\n` : "Tone for this channel: informative news, neutral and precise. No humour, no opinions, no emojis, no rhetorical questions.\n"}
+${p.id === "linkedin" ? `${NEWS_RULES}\n\n${NEWS_EXAMPLE}\n` : p.id === "x" ? "Tone for this channel: sharp, dry and factual — the edge comes from the facts, never from exaggeration.\n" : "Tone for this channel: a colleague sharing a useful find in the community chat — informative, plain, practical.\n"}
 Hard rules:
 - Use only facts present in the article's "Facts" and "Body". Keep every number, name and date exactly as given.
 - Your "Interpretation" is your analysis: you may state a clear position built on it, but forecasts stay conditional ("if…") and get no time horizons the sources don't give. The Unknowns are often the real story — use them.
 - The examples use first person because they are Kanat's own stories. Never invent his experiences, team, projects, meetings, experiments or reactions ("we tried", "my team", "мы с командой").
 - No placeholders, no notes to the author, no square brackets. Do not write the credit line yourself.
+- One post, one story. If your article covers two separate events (e.g. a company release and an unrelated research paper), say plainly that they are two different things and never attribute to one what the sources say about the other. An independent fact-checker compares your post with the original sources; a post that merges stories or changes a number is blocked.
 - Banned: generic sentences that would fit any news story; clichés (${BANNED.slice(0, 12).join(", ")} and similar).
 - Respect the character limit strictly.
 
 Return ONLY a JSON object:
-${p.id === "linkedin" ? `{
-  "title_en": "…", "title_ru": "…", "en": "…", "ru": "…",
-  "image": { "kicker": "2–4 words, English topic", "stat_value": null, "stat_label": null }
-}` : `{
-  "text": "the post, ready to publish",
-  "image": {
-    "kicker": "2–4 words: topic, in the post language",
-    "headline": "≤ 12 words, the fact, in the post language",
-    "stat_value": "one number copied exactly from the facts, or null",
-    "stat_label": "≤ 7 words explaining the number, or null"
-  }
-}`}`;
+${p.id === "linkedin" ? `{ "title": "…", "text": "…", "links": [{ "label": "…", "ref": 1 }], "image": ${IMAGE_SHAPE} }` : `{ "text": "the post, ready to publish", "image": ${IMAGE_SHAPE} }`}
+
+THE CARD (the picture of the post — a reader must get it at a glance; it carries ONE idea, never a wall of text):
+- "headline": the title for the card, ≤ 26 characters so it stays on one line, in the post language ("ИИ научили разбирать логи").
+- Use "figure" when the story has one key number. It is read as one phrase: lead / value / tail — "Объём логов сократился на" / "98%" / "после сворачивания в шаблоны". Write "сократился на 98%", never "−98%". "dots": "removed" when the number is a reduction (98% removed, 2 dots stay), "share" when it is a part of a whole, null when it is not a percentage.
+- Use "compare" instead when the story is a comparison of shares (30% do X, 70% do Y, 1% do Z): 2–4 items, each with a percentage and a label of ≤ 6 words.
+- "note": how a journalist attributes a number that the source reports about itself — "По заявлению авторов исследования ATLAS (arXiv, декабрь 2026)", "По данным опроса …". Null if the number is an official fact.
+- Every number is copied exactly from the article. No number in the article → "figure": null and "compare": null.`;
   const cits = src.citations.map((c) => `[${c.ref}] ${c.publisher} — ${c.title} — ${c.url}${c.publishedAt ? ` (${c.publishedAt.slice(0, 10)})` : ""}`).join("\n");
   const edits = learn.edits.length ? `
 # HOW KANAT CORRECTS POSTS (most recent first) — learn his preferences from the difference and apply them
@@ -116,10 +120,10 @@ ${learn.published.map((t, i) => `## ${i + 1}\n${t}`).join("\n\n")}
 # POSTS HE DID NOT RECOMMEND ON THIS CHANNEL (avoid what made them weak)
 ${learn.rejected.map((t, i) => `## ${i + 1}\n${t}`).join("\n\n")}
 ` : "";
-  const user = `CHANNEL: ${p.label} · language ${p.language.toUpperCase()} · ${p.id === "linkedin" ? "English part 380–750 characters, Russian part about the same" : `target ${p.targetChars[0]}–${p.targetChars[1]} characters · hard limit ${p.maxChars - SIGNATURE_ROOM} (the credit line is added after)`}
+  const user = `CHANNEL: ${p.label} · language ${p.language.toUpperCase()} · ${p.id === "linkedin" ? "text 1,300–2,200 characters (links, Sources and the credit line are added after)" : `target ${p.targetChars[0]}–${p.targetChars[1]} characters · hard limit ${p.maxChars - SIGNATURE_ROOM} (the credit line is added after)`}
 
 ${p.brief}
-${src.editorBrief ? `\n# ${src.editor}'S OWN FORMAT FOR THIS KIND OF POST (applies on top of the channel shape)\n${src.editorBrief.trim()}\n` : ""}${edits}${published}${rejected}
+${src.angle ? `\n# ANGLE FOR THIS CHANNEL (chosen by the channel editor — build the post around it)\n${src.angle.trim()}\n` : ""}${src.editorBrief ? `\n# ${src.editor}'S OWN FORMAT FOR THIS KIND OF POST (applies on top of the channel shape)\n${src.editorBrief.trim()}\n` : ""}${edits}${published}${rejected}
 # YOUR ARTICLE (${src.editor}, section ${src.section}, edition ${src.editionDate}; original language Russian)
 Headline: ${src.headline}
 Dek: ${src.dek ?? ""}
@@ -141,32 +145,56 @@ ${cits}`;
   return { system, user };
 }
 
-export type ImageSpec = { kicker: string; headline: string; statValue: string | null; statLabel: string | null; /** Second-language headline (bilingual LinkedIn card). */ headlineAlt?: string | null };
+/** One key number, read as a phrase: lead / value / tail. `share` is set for a percentage and drives the 10×10 dot grid. */
+export type CardFigure = { lead: string; value: string; tail: string; share: number | null; dots: "removed" | "share" | null; note: string | null };
+/** A comparison of shares: rows of dots, one row per value. */
+export type CardCompare = { items: { value: string; label: string; share: number }[]; note: string | null };
+export type ImageSpec = {
+  kicker: string; headline: string; figure?: CardFigure | null; compare?: CardCompare | null;
+  /** Legacy fields of cards made before the 11 Dec 2026 standard; no longer drawn. */
+  statValue?: string | null; statLabel?: string | null; headlineAlt?: string | null; example?: unknown;
+};
 
-export type LinkedInParts = { title_en: string; title_ru: string; en: string; ru: string };
+export type LinkedInParts = { title: string; text: string; links: { label: string; ref: number }[] };
 const CYR = /[А-Яа-яЁё]/;
-const sourcesLine = (src: DraftSource) => `Sources: ${[...new Set(src.citations.map((c) => c.publisher.replace(/ — .*$/, "")))].join(" · ")}`;
+const sourcesLine = (src: DraftSource) => `Sources: ${[...new Set(src.citations.map((c) => c.publisher.replace(/ — .*$/, "").replace(/\s*\(.*$/, "").trim()))].join(" · ")}`;
 
-/** Bilingual LinkedIn post: title, English, separator, Russian, one Sources line. The credit line is appended by the caller. */
-export function assembleLinkedIn(x: LinkedInParts, src: DraftSource) {
-  return `${x.title_en.trim()}\n\n${x.en.trim()}\n\n—\n\n${x.ru.trim()}\n\n${sourcesLine(src)}`;
+/** "Подробнее:" block — labels from the editor, URLs only from the article's own citations. */
+export function moreLinks(links: LinkedInParts["links"], src: DraftSource) {
+  const seen = new Set<string>();
+  const rows = links.flatMap((l) => {
+    const c = src.citations.find((x) => x.ref === l.ref);
+    if (!c || seen.has(c.url)) return [];
+    seen.add(c.url);
+    return [`${l.label.trim().replace(/[.:—-]+$/, "")} — ${c.url}`];
+  }).slice(0, 3);
+  return rows.length ? `Подробнее:\n${rows.join("\n")}` : "";
 }
 
-/** Rules for the bilingual LinkedIn parts. */
-export function checkLinkedInParts(x: Partial<Record<keyof LinkedInParts, unknown>>): string[] {
+/** LinkedIn post: title, text, "Подробнее:" links, one Sources line. The credit line is appended by the caller. */
+export function assembleLinkedIn(x: LinkedInParts, src: DraftSource) {
+  return [x.title.trim(), x.text.trim(), moreLinks(x.links, src), sourcesLine(src)].filter(Boolean).join("\n\n");
+}
+
+/** Rules for the LinkedIn parts (the approved standard). */
+export function checkLinkedInParts(x: Partial<Record<keyof LinkedInParts, unknown>>, src?: DraftSource): string[] {
   const e: string[] = [];
-  for (const k of ["title_en", "title_ru", "en", "ru"] as const) if (typeof x[k] !== "string" || !(x[k] as string).trim()) e.push(`missing "${k}"`);
+  for (const k of ["title", "text"] as const) if (typeof x[k] !== "string" || !(x[k] as string).trim()) e.push(`missing "${k}"`);
   if (e.length) return e;
   const p = x as LinkedInParts;
-  if (CYR.test(p.en) || CYR.test(p.title_en)) e.push("English part contains Russian text");
-  if (!CYR.test(p.ru) || !CYR.test(p.title_ru)) e.push("Russian part is not in Russian");
-  if (p.title_en.split(/\s+/).length > 11) e.push("title_en is longer than 11 words");
-  for (const [k, v, min, max] of [["en", p.en, 250, 900], ["ru", p.ru, 250, 1000]] as const) {
-    if (v.length < min || v.length > max) e.push(`"${k}" is ${v.length} characters; keep it ${min}–${max}`);
-  }
-  const all = Object.values(p).join("\n");
+  if (!CYR.test(p.text) || !CYR.test(p.title)) e.push("the post must be in Russian");
+  if (p.title.split(/\s+/).length > 12) e.push("title is longer than 12 words");
+  if (p.text.length < 1000 || p.text.length > 2350) e.push(`"text" is ${p.text.length} characters; keep it 1300–2200`);
+  const all = `${p.title}\n${p.text}`;
   if (/\p{Extended_Pictographic}/u.test(all)) e.push("no emojis in the LinkedIn post");
   if (/^\s*(sources|источники)\s*:/im.test(all)) e.push("do not write the Sources line; it is added automatically");
+  if (/^\s*подробнее\s*:/im.test(all) || /https?:\/\//.test(all)) e.push("no links in the text; give them in \"links\"");
+  if (/однако\s*!/i.test(all)) e.push("no «Однако!» — professional tone, no rhetorical turns");
+  if (/кто хочет (глубже|подробнее)/i.test(all)) e.push("no «Кто хочет глубже» — the links block is added automatically");
+  if (!/что стоит учитывать\s*:/i.test(p.text)) e.push("missing the «Что стоит учитывать:» paragraph");
+  const links = Array.isArray(p.links) ? p.links.filter((l) => l && typeof l.label === "string" && l.label.trim() && Number.isInteger(l.ref)) : [];
+  if (!links.length) e.push("give 1–3 \"links\" to the primary sources");
+  else if (src && !links.some((l) => src.citations.some((c) => c.ref === l.ref))) e.push("\"links\" must use ref numbers from the Sources list");
   return e;
 }
 
@@ -199,15 +227,37 @@ export function checkPost(p: ChannelProfile, text: string, src: DraftSource): st
   return errors;
 }
 
-/** Keeps the stat only if its number is really in the article facts/body. */
-export function cleanImage(raw: Partial<{ kicker: unknown; headline: unknown; stat_value: unknown; stat_label: unknown }> | undefined, src: DraftSource, p: ChannelProfile): ImageSpec {
-  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-  const headline = str(raw?.headline, 110) || src.headline;
-  let statValue: string | null = str(raw?.stat_value, 24) || null;
-  const pool = digits([...src.facts, ...src.body].join(" "));
+const inArticle = (value: string, src: DraftSource) => {
   const all = [...src.facts, ...src.body].join(" ");
-  if (statValue && !(all.includes(statValue) || (digits(statValue).length >= 2 && pool.includes(digits(statValue))))) statValue = null;
-  return { kicker: str(raw?.kicker, 40) || (p.language === "ru" ? src.section : "AI Radar"), headline, statValue, statLabel: statValue ? str(raw?.stat_label, 60) || null : null };
+  const d = digits(value);
+  return !!d && (all.includes(value) || digits(all).includes(d));
+};
+const pct = (v: string) => { const m = v.match(/^(\d{1,3})(?:[.,]\d+)?\s?%$/); const n = m ? Number(m[1]) : NaN; return n >= 1 && n <= 99 ? n : null; };
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Card spec from the model's answer. A number stays only if it is really in the article; "−98%" becomes "98%". */
+export function cleanImage(raw: Record<string, unknown> | undefined, src: DraftSource, p: ChannelProfile): ImageSpec {
+  const r = raw ?? {};
+  const spec: ImageSpec = { kicker: str(r.kicker, 40) || (p.language === "ru" ? src.section : "AI Radar"), headline: str(r.headline, 110) || src.headline, figure: null, compare: null };
+  const f = (r.figure ?? null) as Record<string, unknown> | null;
+  if (f) {
+    const value = str(f.value, 12).replace(/^[−–-]\s*/, "");
+    if (value && inArticle(value, src)) {
+      const share = pct(value);
+      const dots = share === null ? null : f.dots === "removed" ? "removed" : "share";
+      spec.figure = { lead: str(f.lead, 34), value, tail: str(f.tail, 34), share, dots, note: str(f.note, 90).replace(/^\*\s*/, "") || null };
+    }
+  }
+  const c = (r.compare ?? null) as Record<string, unknown> | null;
+  if (!spec.figure && c && Array.isArray(c.items)) {
+    const items = c.items.flatMap((it) => {
+      const o = (it ?? {}) as Record<string, unknown>;
+      const value = str(o.value, 8); const share = pct(value); const label = str(o.label, 44);
+      return share !== null && label && inArticle(value, src) ? [{ value, label, share }] : [];
+    }).slice(0, 4);
+    if (items.length >= 2) spec.compare = { items, note: str(c.note, 90).replace(/^\*\s*/, "") || null };
+  }
+  return spec;
 }
 
 /** Used when no model is available: a factual draft from the article, nothing invented. */
@@ -230,7 +280,7 @@ export function templatePost(p: ChannelProfile, src: DraftSource): { text: strin
   }
   let text = lines.join("\n").trim();
   if (text.length > p.maxChars - SIGNATURE_ROOM) text = text.slice(0, p.maxChars - SIGNATURE_ROOM - 1).replace(/\s+\S*$/, "") + "…";
-  return { text, image: { kicker: src.section, headline: src.headline, statValue: null, statLabel: null } };
+  return { text, image: { kicker: src.section, headline: src.headline, figure: null, compare: null } };
 }
 
 export function shareUrl(channel: Channel, text: string, url?: string) {

@@ -66,3 +66,30 @@ A million satellites approved. Everyone forgot about the price and the space deb
 Sources: Al Jazeera · The Verge · TechCrunch · Ars Technica · BBC News
 
 What he changed in A-005 compared with the draft: removed "Not a typo" and all emojis; spelled out the acronym; the turn became "However!" / «Однако!»; the ending names what everyone forgot instead of a joke.`;
+
+/** Tone of the daily news post (the standard approved on 11 Dec 2026). */
+export const NEWS_RULES = `TONE OF THE NEWS POST:
+- Explain like a good popular-science magazine: start from what the reader already knows, one step at a time, every term explained where it first appears.
+- Professional and calm. No jokes, no rhetorical turns, no closing quip or moral, no first person.
+- Short paragraphs, concrete numbers and names. Every figure a source reports about itself is attributed ("по данным авторов", "компания заявляет").
+- Say who the company or team is and what it was known for, in one sentence.
+- Name the limits plainly in "Что стоит учитывать:".
+- No hype, no generic sentences that could be pasted into any other story.`;
+
+export const NEWS_EXAMPLE = `Approved example (copy the structure and manner, never the facts):
+
+ИИ научили разбирать логи: две работы за одну неделю
+
+Логи — это дневник сервера. Каждую секунду система записывает, что с ней происходит: запрос пришёл, база ответила, соединение оборвалось. За сутки у крупного сервиса набираются миллионы таких строк.
+
+Когда что-то ломается, инженер ищет причину в этом дневнике вручную: по ключевым словам вроде «error» или «timeout». Способ работает, пока знаешь, что искать. …
+
+На этой неделе вышли две работы, которые передают эту задачу ИИ.
+
+Первая — исследование ATLAS, опубликованное на arXiv 9 декабря. Система сначала сворачивает похожие строки в шаблоны: миллион записей «соединение с базой оборвалось» превращается в одну строку со счётчиком. …
+
+По данным авторов, сворачивание сократило объём логов на 98%… оценку MRR 0,38. Это значит, что нужная запись в среднем оказывается на втором-третьем месте в выдаче: результат рабочий, но далёкий от идеала.
+
+Вторая — релиз Grafana Labs. Компания известна Grafana, открытым инструментом, в котором инженеры по всему миру строят графики состояния своих систем. …
+
+Что стоит учитывать: результаты ATLAS приведены самими авторами, а Grafana называет свою модель предназначенной для исследований и разработки.`;
