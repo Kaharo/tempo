@@ -248,7 +248,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--pink); outline-
 .nav-item[aria-current="page"] { background: var(--ink); color: #f9fbff; }
 .mast { border-bottom-color: var(--rule-2); position: sticky; top: 0; z-index: 15; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .wordmark { display: inline-flex; align-items: center; gap: .22em; font-weight: 700; letter-spacing: -0.065em; }
-.wordmark i { width: .82em; height: .82em; flex: none; background: url("/minders-logo.webp") center / contain no-repeat; margin-right: .06em; }
+.wordmark i { width: 1.05em; height: .69em; flex: none; background: url("/minders-mark.svg") center / contain no-repeat; margin-right: .06em; }
 .wordmark b { font-weight: 700; background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
 .kicker { letter-spacing: .22em; font-weight: 600; color: var(--ink); }
 .kicker::before { content: "/"; color: var(--blue); padding-right: .7em; letter-spacing: 0; }

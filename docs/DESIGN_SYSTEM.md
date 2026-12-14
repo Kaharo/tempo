@@ -13,7 +13,7 @@
 | Radius | 999px pills, 22px cards, 14px inputs | |
 | Font | system-ui stack (as minders.kz); headlines 700–750, tight tracking | post cards (PNG) use Onest Latin+Cyrillic |
 | Kicker | uppercase, 0.22em tracking, blue "/" prefix | as "AI / PEOPLE / IDEAS" on minders.kz |
-| Logo | `public/minders-logo.webp` (from minders.kz) | wordmark "minders **news**" |
+| Logo | `public/minders-mark.svg` (approved 40-dot mark; `minders-mark.png` for post cards) | wordmark "minders **news**" |
 | `--nav-w` / `--rail-w` | 232px / 64px | expanded nav / icon rail |
 | `--side-w` | 420px | right column (N4U[42], AIMos) |
 
