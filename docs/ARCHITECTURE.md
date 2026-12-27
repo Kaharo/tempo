@@ -39,3 +39,4 @@ article/perspective → `agent_run_id` (provider, model, config version, prompt 
 8. **Collection is a soft stage.** A collection failure does not block the edition; later stages use what was gathered and collection retries with backoff.
 9. **Single-owner auth** with HMAC-signed cookie; cron endpoints use a bearer secret. Upgrade path: Auth.js if more users appear.
 10. **UI built from the approved screenshots** with plain CSS tokens; server components read the DB directly, server actions handle owner edits (projects, drafts, approvals, settings).
+11. **Editors read the article page, not only the feed teaser.** Pages are fetched when the pack is built, only for the leading sources, and stored in `source_items.raw.article` (no migration). A closed page falls back to the excerpt, marked as such. *2026-12-27*

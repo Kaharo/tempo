@@ -15,7 +15,7 @@ Seven independent editors. Each lives in `agents/<id>/` with `agent.yaml` (valid
 Each config sets: topics/keywords (routing), source preferences, provider/model/temperature/max tokens, output language and lengths, article threshold, research workflow, banned phrases, citation minimums, schedule.
 
 ## Run flow
-1. **Pack:** top routed stories ranked by score + domain fit; up to 5 sources each, numbered `[n]` with publisher, tier, publication date, URL, excerpt, verification status and notes.
+1. **Pack:** top routed stories ranked by score + domain fit; up to 5 sources each, numbered `[n]` with publisher, tier, publication date, URL, text, verification status and notes. For the first `articles.max_per_story` sources of each story the page itself is read (`src/lib/sources/article.ts`: robots.txt respected, paywalled and unreadable pages skipped) and stored in `source_items.raw.article`; otherwise the editor gets the feed excerpt, marked `Excerpt only`. The post fact-checker reads the same stored text.
 2. **Generate** via the configured provider (or manual mode).
 3. **QA gate** (`validateOutput`): schema; every citation number exists in the pack; story IDs exist in the pack; citation minimums; length bounds; banned phrases. Errors → one repair round with the findings → else run fails. Warnings are stored.
 4. **Persist:** perspective, optional article (paragraphs keep citation refs, renumbered densely), facts as `claims` with source IDs and corroboration status.
