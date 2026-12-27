@@ -11,13 +11,25 @@ import { ManualResponsePending } from "@/lib/ai/types";
 import { loadAgent, type LoadedAgent } from "./config";
 import { AgentOutput, extractJson, validateOutput } from "./output";
 import { syncAgents } from "./sync";
+import { attachArticles, storedArticle } from "@/lib/sources/article";
 
 export type PackSource = { n: number; sourceItemId: string; clusterId: string; url: string; title: string; publisher: string; publishedAt: string | null; summary: string | null };
 export type Pack = { text: string; sources: PackSource[]; clusterIds: string[] };
 
-/** Select the stories routed to this agent and render them as a numbered source pack. */
-export async function buildPack(agent: LoadedAgent, editionDate: string, maxClusters: number): Promise<Pack> {
-  const since = new Date(Date.now() - (await getPipelineConfig()).clustering.window_hours * 3600_000);
+/** What the editor reads for one source: the page itself when it was fetched, otherwise the feed excerpt and why. */
+export function sourceText(i: { summary: string | null; raw: unknown }): string {
+  const a = storedArticle(i.raw);
+  if (a?.text) return `Full text${a.truncated ? " (beginning of a long page)" : ""}:\n${a.text.replace(/^/gm, "      ")}`;
+  return `Excerpt only${a ? ` (page not read: ${a.error ?? a.status})` : ""}: ${(i.summary ?? "(no excerpt)").slice(0, 1500)}`;
+}
+
+/**
+ * Select the stories routed to this agent and render them as a numbered source pack.
+ * `readArticles` fetches the pages of the leading sources first; without it only already stored text is used.
+ */
+export async function buildPack(agent: LoadedAgent, editionDate: string, maxClusters: number, opts: { readArticles?: boolean } = {}): Promise<Pack> {
+  const cfg = await getPipelineConfig();
+  const since = new Date(Date.now() - cfg.clustering.window_hours * 3600_000);
   const routed = await db.select().from(schema.storyClusters)
     .where(and(gte(schema.storyClusters.lastSeenAt, since), dsql`${schema.storyClusters.routedAgents} ? ${agent.config.id}`))
     .orderBy(desc(schema.storyClusters.score)).limit(maxClusters * 3)
@@ -40,7 +52,7 @@ export async function buildPack(agent: LoadedAgent, editionDate: string, maxClus
     ? await db.select({ i: schema.sourceItems, p: schema.sourceProviders })
       .from(schema.sourceItems).innerJoin(schema.sourceProviders, eq(schema.sourceItems.providerId, schema.sourceProviders.id))
       .where(and(dsql`${schema.sourceProviders.topics} ? 'community'`, gte(schema.sourceItems.retrievedAt, since)))
-      .orderBy(desc(schema.sourceItems.publishedAt)).limit(400)
+      .orderBy(desc(schema.sourceItems.publishedAt), schema.sourceItems.id).limit(400)
     : [];
   const usedItems = new Set<string>();
 
@@ -50,12 +62,21 @@ export async function buildPack(agent: LoadedAgent, editionDate: string, maxClus
     const n = sources.length + 1;
     usedItems.add(r.i.id);
     sources.push({ n, sourceItemId: r.i.id, clusterId, url: r.i.url, title: r.i.title, publisher: r.p.name, publishedAt: r.i.publishedAt?.toISOString() ?? null, summary: r.i.summary });
-    return `[${n}] ${r.p.name} (tier ${r.p.tier}${tag}) — published ${r.i.publishedAt?.toISOString() ?? "date unknown"}\n    Title: ${r.i.title}\n    URL: ${r.i.url}\n    Excerpt: ${(r.i.summary ?? "(no excerpt)").slice(0, 1500)}`;
+    return `[${n}] ${r.p.name} (tier ${r.p.tier}${tag}) — published ${r.i.publishedAt?.toISOString() ?? "date unknown"}\n    Title: ${r.i.title}\n    URL: ${r.i.url}\n    ${sourceText(r.i)}`;
   };
-  for (const c of routed) {
-    const its = items.filter((r) => r.i.clusterId === c.id && !avoid.has(r.p.id))
-      .sort((a, b) => Number(prefer.has(b.p.id)) - Number(prefer.has(a.p.id)) || a.p.tier - b.p.tier)
-      .slice(0, 5);
+  const stories = routed.map((c) => ({
+    c,
+    its: items.filter((r) => r.i.clusterId === c.id && !avoid.has(r.p.id))
+      .sort((a, b) => Number(prefer.has(b.p.id)) - Number(prefer.has(a.p.id)) || a.p.tier - b.p.tier
+        // Stable order: source numbers must not change between building the pack and reading a manual response.
+        || (b.i.publishedAt?.getTime() ?? 0) - (a.i.publishedAt?.getTime() ?? 0) || a.i.id.localeCompare(b.i.id))
+      .slice(0, 5),
+  }));
+  if (opts.readArticles) {
+    await attachArticles(stories.flatMap((s) => s.its.slice(0, cfg.articles.max_per_story).map((r) => r.i)),
+      { userAgent: cfg.collection.user_agent, timeoutMs: cfg.articles.timeout_ms, maxChars: cfg.articles.max_chars });
+  }
+  for (const { c, its } of stories) {
     const lines = its.map((r) => line(r, c.id, r.p.topics.includes("community") ? " · community" : ""));
     const names = productNames([c.label, ...its.map((r) => r.i.title)].join(" "));
     const related = names.length
@@ -111,7 +132,7 @@ export async function runAgent(agentId: string, editionDate: string, opts: { job
   const done = await db.query.agentRuns.findFirst({ where: and(eq(schema.agentRuns.agentId, agentId), eq(schema.agentRuns.editionDate, editionDate), eq(schema.agentRuns.status, "succeeded")) });
   if (done) return { agentId, status: "succeeded", runId: done.id, detail: "already done" };
 
-  const pack = await buildPack(agent, editionDate, cfg.ranking.max_clusters_per_agent);
+  const pack = await buildPack(agent, editionDate, cfg.ranking.max_clusters_per_agent, { readArticles: true });
   if (!pack.sources.length) {
     await log("warn", `agent:${agentId}`, "No routed stories — skipped", undefined, opts.jobRunId);
     return { agentId, status: "skipped", detail: "no routed stories" };

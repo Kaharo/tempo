@@ -28,6 +28,9 @@ export const PipelineConfig = z.object({
     lookback_hours: z.number(), max_items_per_source: z.number(), request_timeout_ms: z.number(),
     user_agent: z.string(), min_interval_minutes_per_source: z.number(),
   }),
+  // Defaults matter: settings saved in the database before this block existed do not have it.
+  articles: z.object({ max_per_story: z.number().int().min(0), max_chars: z.number().int().min(1000), timeout_ms: z.number().int() })
+    .default({ max_per_story: 3, max_chars: 10_000, timeout_ms: 8_000 }),
   clustering: z.object({ window_hours: z.number(), title_similarity_threshold: z.number() }),
   ranking: z.object({
     weights: z.record(z.string(), z.number()),

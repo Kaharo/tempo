@@ -23,6 +23,11 @@ collection:
   user_agent: "TEMPO/0.1 (personal news reader; contact: owner)"
   min_interval_minutes_per_source: 30   # rate limit per source
 
+articles:             # full article pages read for the editors (robots.txt respected; feed excerpt when a page is closed)
+  max_per_story: 3    # leading sources of each routed story
+  max_chars: 10000    # per page
+  timeout_ms: 8000
+
 clustering:
   window_hours: 120   # weekly publishers (essays, analysis) need a wider window; novelty decays by age
   title_similarity_threshold: 0.42
