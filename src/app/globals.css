@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .story p { font-size: 14px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .story .go { display: none; }
 
-.data-area { grid-area: data; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); margin-right: 40px; padding: 30px 0 48px; }
+.data-area { grid-area: data; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--rule); margin-right: 40px; padding: 30px 0 48px; }
 .data-col { padding: 0 28px; border-left: 1px solid var(--rule); }
 .data-col:first-child { padding-left: 0; border-left: 0; }
 .data-col:last-child { padding-right: 0; }
@@ -93,7 +93,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .stat-row > div + div { border-left: 1px solid var(--rule-2); padding-left: 24px; }
 .stat { font-size: 27px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; }
 .stat-l { font-size: 13.5px; color: var(--ink-2); }
-.spark { width: 100%; height: 56px; margin: 18px 0 10px; display: block; }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 60px; margin: 16px 0 14px; }
 .bars i { flex: 1; background: var(--bar); min-height: 3px; }
 .bars i:last-child { background: var(--ink); }

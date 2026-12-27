@@ -7,7 +7,7 @@ Seven independent editors. Each lives in `agents/<id>/` with `agent.yaml` (valid
 | ORBIX | Technology, AI, software, infrastructure; model releases: maker's claim → community verdict → showcases → confirmed or not | rigorous, curious, precise, independent | always |
 | GLITCH | Curious and costly AI incidents, with truth status (подтверждено / со слов автора / спорно) | dry, amused, precise | always (short) |
 | APEX | Geopolitics, power, regulation | strategic, measured, attentive to interests | tech_only |
-| MERIDIAN | Economics, markets, monetary policy | evidence-driven, sceptical of narratives | tech_only |
+| MERIDIAN | Economics, monetary policy, economic effects of AI; no investing | evidence-driven, sceptical of narratives | tech_only |
 | LEXICON | Science and methods | precise, careful about uncertainty | tech_only |
 | ARCHIVE | History, culture, philosophy | reflective, pattern-seeking | tech_only |
 | GAYA | Climate, energy, ecology | systems-oriented, long-horizon | tech_only |

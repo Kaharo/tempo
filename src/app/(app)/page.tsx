@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getEdition } from "@/lib/edition/read";
 import { editionFreshness } from "@/lib/jobs/runner";
-import { AGENT_KICKER, VERIFY_LABEL, aimosSummary, financeSummary, fmtPct, plural, progressSummary, projectsSummary, readMinutes } from "@/lib/home";
-import { Bars, Sparkline } from "@/components/charts";
+import { AGENT_KICKER, VERIFY_LABEL, aimosSummary, fmtPct, plural, progressSummary, projectsSummary, readMinutes } from "@/lib/home";
+import { Bars } from "@/components/charts";
 import { latestBriefings } from "@/lib/briefings";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +19,9 @@ function dateLine(d: Date) {
 export default async function Home({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const sp = await searchParams;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : undefined;
-  const [data, fresh, fin, projects, progress, aimos, briefs] = await Promise.all([getEdition({ date }), editionFreshness(), financeSummary(), projectsSummary(), progressSummary(), aimosSummary(), latestBriefings(date)]);
+  const [data, fresh, projects, progress, aimos, briefs] = await Promise.all([getEdition({ date }), editionFreshness(), projectsSummary(), progressSummary(), aimosSummary(), latestBriefings(date)]);
   const slot = (s: string) => briefs.find((b) => b.slot === s);
-  const [bDay, bFin, bAimos] = [slot("day"), slot("finance"), slot("aimos")];
+  const [bDay, bAimos] = [slot("day"), slot("aimos")];
   const dm = (d: string) => d.split("-").reverse().slice(0, 2).join(".");
   const state = date ? `архивный выпуск ${date.split("-").reverse().join(".")}` : STATE[data ? fresh.state : "unavailable"];
 
@@ -105,21 +105,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </section>
 
         <section className="data-area">
-          <div className="data-col">
-            <h2 className="h-sec"><Link href="/finance">Финансы</Link></h2>
-            {fin ? (
-              <>
-                <div className="stat-row">
-                  <div><div className="stat">{fin.day == null ? "—" : fmtPct(fin.day)}</div><div className="stat-l">за день</div></div>
-                  <div><div className="stat">{fin.week == null ? "—" : fmtPct(fin.week)}</div><div className="stat-l">за неделю</div></div>
-                </div>
-                <Sparkline values={fin.series} />
-                <p className="note">{fin.instrument} · {fin.source}</p>
-              </>
-            ) : bFin ? (
-              <p className="empty"><b>{bFin.headline ?? bFin.items[0]?.title ?? bFin.name}</b>{bFin.items[0]?.body && <>{bFin.items[0].body.slice(0, 180)}{bFin.items[0].body.length > 180 && "…"} </>}<Link href="/briefings#investment">Сводка ассистента от {dm(bFin.date)}</Link></p>
-            ) : <p className="empty"><b>Нет данных</b>Источник котировок не подключён, поэтому изменений показать нечего. <Link href="/finance">Подробнее</Link></p>}
-          </div>
           <div className="data-col">
             <h2 className="h-sec"><Link href="/projects">Проекты</Link></h2>
             {projects.length ? projects.map((p) => (

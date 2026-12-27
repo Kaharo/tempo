@@ -233,8 +233,8 @@ export const editions = pgTable("editions", {
 
 // ---------- personal data ----------
 export const integrations = pgTable("integrations", {
-  id: text("id").primaryKey(), // google_calendar, github, finance_*, linkedin, x, telegram
-  category: text("category").notNull(), // calendar | projects | finance | documents | publishing
+  id: text("id").primaryKey(), // google_calendar, github, linkedin, x, telegram
+  category: text("category").notNull(), // calendar | projects | documents | publishing
   state: integrationState("state").notNull().default("disconnected"),
   detail: text("detail"),
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),

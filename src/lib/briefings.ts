@@ -1,10 +1,10 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db/client";
 import { readYaml } from "@/lib/config";
 import { localDate } from "@/lib/dates";
 
-const Sources = z.array(z.object({ id: z.string().regex(/^[a-z0-9-]+$/), name: z.string(), slot: z.enum(["aimos", "finance", "day"]) }));
+const Sources = z.array(z.object({ id: z.string().regex(/^[a-z0-9-]+$/), name: z.string(), slot: z.enum(["aimos", "day"]) }));
 export const briefingSources = () => Sources.parse(readYaml("config/briefings.yaml").sources);
 
 const clean = (s: string | null, max: number) => (s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max) || null;
@@ -39,12 +39,14 @@ async function hydrate(rows: (typeof schema.briefings.$inferSelect)[]): Promise<
   const srcs = briefingSources();
   return rows.map((r) => { const s = srcs.find((x) => x.id === r.source); return { id: r.id, source: r.source, name: s?.name ?? r.source, slot: s?.slot ?? "day", date: r.editionDate, headline: r.headline, updatedAt: r.updatedAt, items: items.filter((i) => i.briefingId === r.id).map((i) => ({ n: i.position, title: i.title, body: i.body, url: i.url })) }; });
 }
+/** Summaries of sources removed from config/briefings.yaml stay in the database but are not shown. */
+const fromKnownSource = () => inArray(schema.briefings.source, briefingSources().map((s) => s.id));
 /** Latest summary per source, optionally pinned to one date (archive view). */
 export async function latestBriefings(date?: string) {
-  const rows = await db.select().from(schema.briefings).where(date ? eq(schema.briefings.editionDate, date) : undefined).orderBy(desc(schema.briefings.editionDate), desc(schema.briefings.updatedAt)).limit(60);
+  const rows = await db.select().from(schema.briefings).where(and(fromKnownSource(), date ? eq(schema.briefings.editionDate, date) : undefined)).orderBy(desc(schema.briefings.editionDate), desc(schema.briefings.updatedAt)).limit(60);
   const seen = new Set<string>();
   return hydrate(rows.filter((r) => (seen.has(r.source) ? false : (seen.add(r.source), true))));
 }
 export async function listBriefings(limit = 40) {
-  return hydrate(await db.select().from(schema.briefings).orderBy(desc(schema.briefings.editionDate), desc(schema.briefings.updatedAt)).limit(limit));
+  return hydrate(await db.select().from(schema.briefings).where(fromKnownSource()).orderBy(desc(schema.briefings.editionDate), desc(schema.briefings.updatedAt)).limit(limit));
 }

@@ -50,7 +50,7 @@ export default async function Settings() {
       </tbody></table></div>
       <p className="fine">Личность, темы и правила публикации каждого редактора правятся на странице <Link href="/agents">«Редакторы»</Link>; любое изменение создаёт новую версию.</p>
 
-      <h2>Подключения</h2><Integrations categories={["calendar", "projects", "finance", "publishing"]} />
+      <h2>Подключения</h2><Integrations categories={["calendar", "projects", "publishing"]} />
 
       <h2>Источники новостей · {sources.length}</h2>
       <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Таблица"><table className="tbl"><thead><tr><th>Источник</th><th>Уровень</th><th>Темы</th><th>Последний сбор</th></tr></thead><tbody>

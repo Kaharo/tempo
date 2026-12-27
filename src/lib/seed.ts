@@ -27,7 +27,6 @@ export async function seed() {
     { id: "google_calendar", category: "calendar", env: ["GOOGLE_CALENDAR_ICS_URL"], detail: "Нужна приватная ссылка ICS (только чтение)." },
     { id: "github", category: "projects", env: ["GITHUB_TOKEN"], detail: "Активность репозиториев превращается в записи о проектах. Нужен токен GitHub." },
     { id: "manual_projects", category: "projects", env: [], detail: "Записи о проектах, которые вы вносите вручную." },
-    { id: "market_data", category: "finance", env: ["MARKET_DATA_PROVIDER"], detail: "Курсы, индексы, сырьё. Поставщик данных не выбран." },
     { id: "telegram", category: "publishing", env: ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"], detail: "Бот публикует новость с картинкой в канал или чат сообщества, как только вы нажали «Рекомендую». Нужны токен бота (@BotFather) и id чата; бот — админ канала или участник чата с правом писать. Для темы в чате-форуме — TELEGRAM_THREAD_ID." },
     { id: "linkedin", category: "publishing", env: ["LINKEDIN_ACCESS_TOKEN"], detail: "Публикация требует одобренного приложения LinkedIn; статистику постов личного профиля API не отдаёт — её вносят вручную." },
     { id: "x", category: "publishing", env: ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"], detail: "Пост уходит в X сразу после «Рекомендую». Нужны ключи приложения X (pay-per-use) с правом Read and Write и токен доступа вашего аккаунта. Посты без ссылок — так дешевле." },

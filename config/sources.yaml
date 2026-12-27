@@ -43,10 +43,10 @@ sources:
   - { id: astana-times, name: The Astana Times, kind: rss, url: "https://astanatimes.com/feed/", homepage: "https://astanatimes.com", tier: 2, topics: [kazakhstan, central-asia], language: en }
   - { id: times-central-asia, name: The Times of Central Asia, kind: rss, url: "https://timesca.com/feed/", homepage: "https://timesca.com", tier: 2, topics: [central-asia, kazakhstan], language: en }
 
-  # ---- Economics / markets (MERIDIAN) ----
+  # ---- Economics (MERIDIAN) ----
   - { id: fed-press, name: Federal Reserve — Press releases, kind: rss, url: "https://www.federalreserve.gov/feeds/press_all.xml", homepage: "https://www.federalreserve.gov", tier: 1, topics: [economics, monetary-policy] }
   - { id: ecb-press, name: ECB — Press, kind: rss, url: "https://www.ecb.europa.eu/rss/press.html", homepage: "https://www.ecb.europa.eu", tier: 1, topics: [economics, monetary-policy] }
-  - { id: bbc-business, name: BBC News — Business, kind: rss, url: "https://feeds.bbci.co.uk/news/business/rss.xml", homepage: "https://www.bbc.com/news/business", tier: 2, topics: [economics, markets] }
+  - { id: bbc-business, name: BBC News — Business, kind: rss, url: "https://feeds.bbci.co.uk/news/business/rss.xml", homepage: "https://www.bbc.com/news/business", tier: 2, topics: [economics] }
   - { id: guardian-economics, name: The Guardian — Economics, kind: rss, url: "https://www.theguardian.com/business/economics/rss", homepage: "https://www.theguardian.com/business/economics", tier: 2, topics: [economics] }
 
   # ---- Science (LEXICON) ----
