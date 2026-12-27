@@ -50,7 +50,7 @@ export async function assembleEdition(editionDate: string, opts: { force?: boole
     lead: lead ? "ok" : "missing",
     perspectives: `${perspectiveIds.length}/${agentOrder.length}`,
     world: `${worldIds.length}`,
-    finance: st("finance"), projects: st("projects"), calendar: st("calendar"), aimos: st("publishing"),
+    projects: st("projects"), calendar: st("calendar"), aimos: st("publishing"),
   };
   const notes: string[] = [];
   const missingAgents = agentOrder.filter((a) => !persp.some((p) => p.agentId === a));

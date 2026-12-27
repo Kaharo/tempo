@@ -10,19 +10,6 @@ export function plural(n: number, one: string, few: string, many: string) {
 }
 export const fmtPct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1).replace(".", ",")} %`;
 
-/** Finance block: only from stored observations. Returns null when there are none. */
-export async function financeSummary() {
-  const top = await db.select({ instrument: schema.financialObservations.instrument, n: sql<number>`count(*)::int` })
-    .from(schema.financialObservations).groupBy(schema.financialObservations.instrument).orderBy(desc(sql`count(*)`)).limit(1);
-  if (!top.length) return null;
-  const obs = (await db.select().from(schema.financialObservations).where(eq(schema.financialObservations.instrument, top[0].instrument))
-    .orderBy(desc(schema.financialObservations.observedAt)).limit(60)).reverse();
-  const last = obs.at(-1)!;
-  const before = (ms: number) => [...obs].reverse().find((o) => last.observedAt.getTime() - o.observedAt.getTime() >= ms);
-  const chg = (o?: typeof last) => (o && o.value ? ((last.value - o.value) / o.value) * 100 : null);
-  return { instrument: last.instrument, source: last.source, asOf: last.observedAt, day: chg(before(20 * 3600_000)), week: chg(before(6.5 * 86400_000)), series: obs.slice(-10).map((o) => o.value) };
-}
-
 /** Projects with their latest observed snapshot. */
 export async function projectsSummary(limit = 3) {
   const ps = await db.select().from(schema.projects).where(eq(schema.projects.active, true));
