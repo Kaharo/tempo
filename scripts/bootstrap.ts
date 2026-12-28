@@ -46,5 +46,11 @@ async function main() {
     }
     if (added) { const a = await assembleEdition(today, { force: true, mode: "manual" }); await publishEdition(today); console.log(`[bootstrap] edition ${today} v${a.edition.version}: ${a.edition.status}`); }
   }
+
+  // Ready-made posts committed to the repo (data/manual/posts/*.json). Previews share the production database, so they skip this.
+  if (process.env.VERCEL_ENV !== "preview") {
+    const { importManualPosts } = await import("@/lib/aimos/manual");
+    await importManualPosts().catch((e) => console.error("[bootstrap] manual posts:", (e as Error).message));
+  }
 }
 main().catch((e) => { console.error("[bootstrap] failed:", e); process.exitCode = 1; }).finally(() => sql.end({ timeout: 5 }));
