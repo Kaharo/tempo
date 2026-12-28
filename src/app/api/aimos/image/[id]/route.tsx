@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { renderCard } from "@/lib/aimos/card";
@@ -11,7 +13,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const d = await db.query.publicationDrafts.findFirst({ where: eq(schema.publicationDrafts.id, id) });
   if (!d) return new Response("not found", { status: 404 });
   const a = d.originArticleId ? await db.query.articles.findFirst({ where: eq(schema.articles.id, d.originArticleId) }) : null;
-  const res = await renderCard({
+  const asset = d.generation?.image?.asset;
+  const ready = asset && /^[a-z0-9-]+\.png$/.test(asset) ? await readFile(path.join(process.cwd(), "data", "manual", "posts", asset)).catch(() => null) : null;
+  const res = ready ? new Response(new Uint8Array(ready), { headers: { "Content-Type": "image/png" } }) : await renderCard({
     channel: d.channel, language: d.language,
     image: d.generation?.image ?? { kicker: "", headline: d.title ?? "", statValue: null, statLabel: null },
     dateIso: a ? `${a.editionDate}T12:00:00Z` : d.createdAt.toISOString(),

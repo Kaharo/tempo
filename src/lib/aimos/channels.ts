@@ -151,6 +151,8 @@ export type CardFigure = { lead: string; value: string; tail: string; share: num
 export type CardCompare = { items: { value: string; label: string; share: number }[]; note: string | null };
 export type ImageSpec = {
   kicker: string; headline: string; figure?: CardFigure | null; compare?: CardCompare | null;
+  /** Ready-made picture in data/manual/posts, used instead of the drawn card. */
+  asset?: string | null;
   /** Legacy fields of cards made before the 11 Dec 2026 standard; no longer drawn. */
   statValue?: string | null; statLabel?: string | null; headlineAlt?: string | null; example?: unknown;
 };
